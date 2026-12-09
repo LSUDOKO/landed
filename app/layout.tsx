@@ -8,6 +8,10 @@ const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["lat
 const body = IBM_Plex_Sans({ variable: "--font-body", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
+  // Link previews (WhatsApp, Telegram) need absolute image URLs.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://landed.adoranto737.workers.dev"),
+  applicationName: "Landed",
+  appleWebApp: { capable: true, title: "Landed", statusBarStyle: "default" },
   title: "Landed: send dollars home, see what arrives",
   description:
     "Send USDC on Solana as a link. Before you send, see how many rupiah your family will get at each exchange, from live CoinGecko market data.",

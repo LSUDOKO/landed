@@ -34,6 +34,9 @@ export default function History() {
       {links.length === 0 ? (
         <p className="panel">
           No links yet. <a href="/send">Send your first one</a>.
+          <span className="small muted" style={{ display: "block", marginTop: ".5rem" }}>
+            Links are kept in this browser. On an iPhone, the Landed app on your home screen and Safari keep separate lists.
+          </span>
         </p>
       ) : (
         [...months].map(([month, ls]) => <Month key={month} month={month} links={ls} />)
