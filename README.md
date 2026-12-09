@@ -7,6 +7,10 @@ hackathon (1–15 Dec 2026).
 
 **Live (devnet, test money only):** https://landed.adoranto737.workers.dev
 
+| Before you send | Pay with any token | Rate alerts | What the recipient sees |
+|---|---|---|---|
+| ![Live quote](docs/screenshots/home.png) | ![Jupiter swap checked against CoinGecko](docs/screenshots/pay-with-token.png) | ![Rate alert](docs/screenshots/rate-alert.png) | ![Live claim value](docs/screenshots/claim-live.png) |
+
 You send USDC on Solana as a claim link. Before you send, Landed shows how many rupiah your family will get. The figure
 comes from live CoinGecko market data for every exchange in their country. The person you send it to opens the link on any
 phone. They need no wallet and no SOL. They paste their exchange's USDC deposit address and claim. The link pays its own
@@ -43,8 +47,21 @@ on which network, and at what rate. Landed answers those three questions before 
   - a memo recording the quoted rate, venue, amount and time.
 
   The secret is in the link's `#fragment`, which browsers never send to a server.
-- **Share.** WhatsApp, Telegram, copy, or a QR code.
-- **Claim.** The recipient sees the amount in rupiah and step-by-step instructions for finding their Indodax Solana deposit
+- **Pay with any token.** Senders who hold SOL, USDT, JUP, BONK, WIF, PYTH or any other Solana token can pay with it.
+  Jupiter quotes a swap that delivers exactly the USDC needed. Before the wallet opens, Landed shows:
+  - how much of the token it takes, and the most it can take with 0.5% slippage;
+  - how that compares with CoinGecko's market price for the token (the swap's real markup);
+  - CoinGecko's on-chain safety checks: honeypot flag, mint and freeze authority, GeckoTerminal score, and how much the
+    top 10 holders own. A token flagged as a honeypot is refused.
+
+  The swap is simulated first, then signed, then the link is funded as usual. Swaps run on mainnet only; on the test
+  network the live mainnet quote and checks are shown with the button disabled.
+- **Rate alerts.** "Not a good day? Get told when it is." The sender picks a target rate and sees on how many of the last
+  90 days it was reached. Landed checks alerts every minute while any Landed page is open and shows a banner (and a
+  notification, where the browser allows one).
+- **Share.** WhatsApp, Telegram, copy, or a QR code. The link unfurls as a "You've been sent money" card.
+- **Claim.** The recipient sees the amount in rupiah, updated live every 15 seconds: when the exchange last traded, and
+  how the rate has moved since the link was sent. Then step-by-step instructions for finding their Indodax Solana deposit
   address. Landed checks the pasted address on-chain: it can be a USDC token account, or a wallet with or without one. The
   claim sweeps the USDC to it. All leftover SOL and rent go back to the sender.
 - **Cancel.** "My links" lists the sender's links with live on-chain status and monthly totals. Any unclaimed link can be
@@ -54,6 +71,7 @@ on which network, and at what rate. Landed answers those three questions before 
   - the market rate when it was sent;
   - the market rate when it was claimed;
   - the exchange's rate right now.
+- **Installable.** Landed can be added to a phone's home screen and opens full screen, like an app.
 - **Provenance.** Every screen has "Where these numbers come from". It lists each CoinGecko endpoint behind the numbers,
   with the time fetched and the cache age.
 
@@ -78,6 +96,11 @@ back to stale data if CoinGecko is down. Every response carries a provenance rec
 | "Good day to send?" percentile and sparkline | `/coins/{id}/market_chart` |
 | Rate when sent and when claimed, on the receipt | `/coins/{id}/market_chart/range` |
 | USDC peg on Solana | `/onchain/simple/networks/solana/token_price/{mint}` |
+| Live claim value (refreshed every 15 s, with the exchange's last trade time) | `/coins/{id}/tickers` |
+| Rate alerts: how often a target was reached in 90 days | `/coins/{id}/market_chart` |
+| Paying with another token: name, decimals, on-chain price | `/onchain/networks/solana/tokens/{mint}` |
+| Paying with another token: the swap's markup over market price | `/simple/price` (the token's CoinGecko id) |
+| Token safety: honeypot, mint/freeze authority, score, holder spread | `/onchain/networks/solana/tokens/{mint}/info` |
 
 Exchange rates are always live mainnet market data, including in devnet mode.
 
@@ -89,6 +112,10 @@ Exchange rates are always live mainnet market data, including in devnet mode.
   - `transferChecked` the USDC;
   - transfer the SOL for fees;
   - an SPL Memo `landed:1|IDR|rate|venue|USDC|amount|time`.
+- **Pay with another token:** Jupiter's Swap API (`lite-api.jup.ag/swap/v1`, `swapMode=ExactOut`, output always mainnet
+  USDC) builds the swap. Landed simulates it, the wallet signs it, and Landed waits for confirmation within Jupiter's
+  `lastValidBlockHeight` before asking the wallet to fund the link. If funding fails after the swap, the sender keeps
+  the USDC and can retry.
 - **Claim / cancel:** one transaction, signed by the link key in the browser, built without compute-budget instructions so
   the fee is exactly 5,000 lamports. It contains:
   - create the destination's USDC account if needed (the link pays);
@@ -146,7 +173,7 @@ the built Worker locally in workerd. The app refuses to pair a devnet build with
 
 ```bash
 pnpm typecheck && pnpm lint
-pnpm test       # unit tests + LiteSVM tests of the fund and sweep instructions
+pnpm test       # unit tests: quote maths, memo, alerts, swap markup, token safety, SOL budget
 pnpm test:e2e   # Playwright against a real solana-test-validator (needs the Solana CLI)
 ```
 
@@ -162,7 +189,11 @@ CI runs both suites on every push.
 
 - Selling USDC for rupiah happens at the recipient's exchange account, which needs KYC there.
 - A claim link works like cash: anyone with the link can claim it. Share it only with the recipient.
-- "My links" is stored in the sender's browser. Clearing site data loses the ability to cancel from that device. The
+- Swaps run on mainnet only. They were verified by simulating real mainnet swaps (JUP and SOL into USDC) for wallets
+  that hold those tokens; no swap has been executed by these tests.
+- Rate alerts are checked only while a Landed page is open. Background alerts need a delivery channel (Telegram bot or
+  web push), which is not set up.
+- "My links" is stored in the sender's browser. On an iPhone, the home-screen app and Safari keep separate lists. Clearing site data loses the ability to cancel from that device. The
   money stays claimable by the link.
 
 ## Attribution
