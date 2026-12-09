@@ -6,6 +6,7 @@ import type { RateVerdict } from "@/lib/domain/percentile";
 export type QuoteResponse = {
   quote: Quote;
   peg: PegCheck | null;
+  home: { code: string; perUsd: number; cost: number } | null;
   corridor: { fiat: string; country: string; flag: string; locale: string };
   sources: Source[];
   asOf: string;

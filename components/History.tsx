@@ -56,7 +56,7 @@ function Month({ month, links }: { month: string; links: SavedLink[] }) {
       <p className="small muted">
         Sent{" "}
         {[...byFiat]
-          .map(([f, t]) => `${t.usdc.toFixed(2)} USDC, worth ${formatFiat(t.local, f, getCorridor(f)?.locale)} at the rates you were quoted`)
+          .map(([f, t]) => `${t.usdc.toFixed(2)} USDC, worth ${formatFiat(t.local, f, getCorridor(f)?.locale)} at the rates you were quoted, before exchange fees`)
           .join("; ")}
         .
       </p>

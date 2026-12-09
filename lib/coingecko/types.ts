@@ -29,21 +29,3 @@ export type Exchange = { id: string; name: string; country: string | null; trust
 
 export type OnchainTokenPrice = { data: { attributes: { token_prices: Record<string, string | null> } } };
 
-export type OnchainTokenInfo = {
-  data: {
-    attributes: {
-      address: string;
-      name: string;
-      symbol: string;
-      decimals: number;
-      image_url: string | null;
-      coingecko_coin_id: string | null;
-      gt_score: number | null;
-      gt_verified?: boolean;
-      mint_authority: string | null;
-      freeze_authority: string | null;
-      is_honeypot?: string | boolean | null;
-      holders?: { count?: number; distribution_percentage?: Record<string, string> } | null;
-    };
-  };
-};

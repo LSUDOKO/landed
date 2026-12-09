@@ -16,6 +16,7 @@ import { newLinkSeed, seedToFragment, signerFromSeed } from "@/lib/solana/secret
 import { encodeMemo } from "@/lib/domain/memo";
 import { formatFiat, fromBaseUnits, toBaseUnits } from "@/lib/domain/money";
 import { claimUrl, saveLink } from "@/lib/links";
+import { loadHome } from "@/lib/home";
 
 type Done = { url: string; signature: string; link: string };
 
@@ -24,6 +25,7 @@ export default function SendFlow() {
   const connected = useConnectedWallet(client);
   const [amount, setAmount] = useState(() => new URLSearchParams(window.location.search).get("amount") ?? "25");
   const [fiat, setFiat] = useState(() => (new URLSearchParams(window.location.search).get("fiat") ?? "IDR").toUpperCase());
+  const [home] = useState(loadHome);
   const [ackPeg, setAckPeg] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export default function SendFlow() {
         <CurrencySelect value={fiat} onChange={setFiat} />
       </div>
 
-      <QuoteView fiat={fiat} amount={amountNum} showVenues={false} />
+      <QuoteView fiat={fiat} amount={amountNum} home={home} showVenues={false} />
 
       {pegBad ? (
         <label className="row small" style={{ fontWeight: 500 }}>

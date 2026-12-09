@@ -52,7 +52,7 @@ export default function Receipt({ sig }: { sig: string }) {
         </p>
         <p className="figure">{fmt(amount * memo.rate)}</p>
         <p className="caption">
-          {fmt(memo.rate)} per dollar at {nowRoute?.venueName ?? memo.venue}. This quote is written into the transaction itself, so it
+          {fmt(memo.rate)} per dollar at {nowRoute?.venueName ?? memo.venue}, before the exchange&apos;s fees. This quote is written into the transaction itself, so it
           can&apos;t be changed later.
         </p>
       </section>

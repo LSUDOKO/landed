@@ -6,17 +6,28 @@ import { Guilloche } from "./Guilloche";
 import { Provenance } from "./Provenance";
 import { Sparkline } from "./Sparkline";
 
-export function useQuote(fiat: string, amount: number, token: "USDC" | "USDT" = "USDC") {
+export function useQuote(fiat: string, amount: number, token: "USDC" | "USDT" = "USDC", home?: string) {
   const ok = amount > 0 && amount <= 100_000;
-  return useSWR<QuoteResponse>(ok ? `/api/quote?fiat=${fiat}&amount=${amount}&token=${token}` : null, fetcher, {
+  const h = home ? `&home=${home}` : "";
+  return useSWR<QuoteResponse>(ok ? `/api/quote?fiat=${fiat}&amount=${amount}&token=${token}${h}` : null, fetcher, {
     refreshInterval: 30_000,
     keepPreviousData: true,
   });
 }
 
 /** The landed figure, every venue, the peg check and the "good day?" meter for one amount and corridor. */
-export function QuoteView({ fiat, amount, showVenues = true }: { fiat: string; amount: number; showVenues?: boolean }) {
-  const { data, error, isLoading } = useQuote(fiat, amount);
+export function QuoteView({
+  fiat,
+  amount,
+  home,
+  showVenues = true,
+}: {
+  fiat: string;
+  amount: number;
+  home?: string;
+  showVenues?: boolean;
+}) {
+  const { data, error, isLoading } = useQuote(fiat, amount, "USDC", home);
   const best = data?.quote.bestReachable ?? null;
   const { data: hist } = useSWR<HistoryResponse>(
     best ? `/api/history?fiat=${fiat}&rate=${best.rate.toFixed(4)}` : null,
@@ -46,7 +57,11 @@ export function QuoteView({ fiat, amount, showVenues = true }: { fiat: string; a
         {best ? (
           <>
             <p className="caption">
-              {corridor.flag} {quote.amount} {quote.token} becomes, at {best.venueName}
+              {corridor.flag} {quote.amount} {quote.token}
+              {data.home && data.home.code !== "USD"
+                ? ` (${new Intl.NumberFormat(undefined, { style: "currency", currency: data.home.code }).format(data.home.cost)} where you are)`
+                : ""}{" "}
+              becomes, at {best.venueName}
             </p>
             <p className="figure">{fmt(best.withdrawalFee !== null ? best.net : best.gross)}</p>
             <p className="caption">

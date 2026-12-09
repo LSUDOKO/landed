@@ -1,6 +1,6 @@
 import "server-only";
 import { cgGet, type Source, type Sourced } from "./client";
-import type { Exchange, ExchangeRates, MarketChart, OnchainTokenInfo, OnchainTokenPrice, SimplePrice, TickersResponse } from "./types";
+import type { Exchange, ExchangeRates, MarketChart, OnchainTokenPrice, SimplePrice, TickersResponse } from "./types";
 import type { ExchangeInfo } from "@/lib/domain/quote";
 
 /** Every CoinGecko endpoint Landed uses, with its cache TTL. */
@@ -47,10 +47,6 @@ export function marketChartRange(coinId: string, vs: string, fromSec: number, to
 
 export function onchainTokenPrice(addresses: string[]) {
   return cgGet<OnchainTokenPrice>(`/onchain/simple/networks/solana/token_price/${addresses.join(",")}`, {}, { ttlSeconds: 30 });
-}
-
-export function onchainTokenInfo(address: string) {
-  return cgGet<OnchainTokenInfo>(`/onchain/networks/solana/tokens/${address}/info`, {}, { ttlSeconds: 3600 });
 }
 
 /** Run a CoinGecko call and turn a failure into `null` plus a note, so one missing piece never blanks the page. */
