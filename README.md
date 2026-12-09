@@ -1,77 +1,153 @@
 # Landed
 
-**Send money home on Solana. See exactly what lands.**
+**Send dollars home as a link. See what lands before you send.**
 
 Landed is a remittance app built for the [Long Tail: Consumer Apps with CoinGecko Data](https://superteam.fun/earn/hackathon/long-tail)
-hackathon (1–15 Dec 2026). You send USDC as a claim link. The person you send it to opens the link on any phone, with no
-wallet and no app, and sees the amount in their own currency at the **real cash-out rate** of a local exchange they can use.
-The rates come from CoinGecko's exchange data.
+hackathon (1–15 Dec 2026).
 
-> **Status:** in development during the hackathon window. Features below are the plan; the checklist at the end shows
-> what is built. Live URL: _coming soon_.
+You send USDC on Solana as a claim link. Before you send, Landed shows how many rupiah your family will get. The figure
+comes from live CoinGecko market data for every exchange in their country. The person you send it to opens the link on any
+phone. They need no wallet and no SOL. They paste their exchange's USDC deposit address and claim. The link pays its own
+network fee.
 
 ## The problem
 
-A worker abroad sends about $200 home each month. Banks and transfer agents hide their exchange-rate markup, so the sender
-never knows what will arrive. Sending stablecoins is cheap, but the family doesn't know where to cash out, or at what rate.
+A worker abroad sends about $200 home each month. Banks and transfer agents build their margin into the exchange rate, so
+the sender never knows what will arrive. Sending stablecoins is cheap, but the family then has to know where to cash out,
+on which network, and at what rate. Landed answers those three questions before any money moves.
 
-## How it works
+## What it does
 
-1. **Quote.** The sender types an amount in their own currency. Landed shows what lands in the recipient's currency at a
-   specific local exchange: the live price, minus the bid–ask spread, checked against order-book depth and the exchange's
-   trust score.
-2. **Send.** The sender signs one Solana transaction. It funds a claim link with USDC and writes the quote's hash in a memo,
-   so the promised rate is on-chain.
-3. **Claim.** The recipient opens the link on any phone, sees the live value in their currency, and moves the money to their
-   exchange deposit address or a wallet with one tap.
-4. **Receipt.** Both sides see the rate when the money was sent and the rate when it was claimed.
+- **Live landed amount.** For an amount and a currency, Landed reads the USDC/local-currency market at each exchange in
+  that country:
+  - it takes the last price;
+  - it subtracts half the bid–ask spread when the exchange reports one, and says so when it doesn't;
+  - it subtracts the bank withdrawal fee where the exchange publishes it;
+  - it warns when the amount is above the order-book depth or below a minimum order or withdrawal.
+- **Every exchange compared.** Venues are ranked by rate. Each one shows:
+  - its CoinGecko trust score;
+  - its 2% depth;
+  - how far it is from the market average;
+  - whether we have confirmed it accepts USDC on Solana ("Reachable") or can only show its rate ("Rate only").
+- **"Is today a good day to send?"** Today's rate is placed as a percentile of the last 90 days, with a sparkline.
+- **Peg check.** USDC's on-chain price on Solana is compared with its aggregate price. If it has drifted, the sender is
+  warned and must confirm before sending.
+- **Cost in your own currency.** The sender picks the currency they earn in (HKD, SGD, MYR, SAR, AED…). The quote shows
+  what the transfer costs them in it.
+- **Send as a link.** The sender connects a Solana wallet (Phantom, Solflare or any Wallet Standard wallet) and signs one
+  transaction. It funds a fresh keypair with:
+  - the USDC;
+  - just enough SOL to pay the claim fee and open the recipient's token account;
+  - a memo recording the quoted rate, venue, amount and time.
 
-First supported route: **USDC → Indonesian rupiah (IDR) via Indodax**. Indodax accepts USDC on the Solana network, and
-CoinGecko lists its USDC/IDR market. More routes are added only after confirming that the exchange accepts the token on Solana.
+  The secret is in the link's `#fragment`, which browsers never send to a server.
+- **Share.** WhatsApp, Telegram, copy, or a QR code.
+- **Claim.** The recipient sees the amount in rupiah and step-by-step instructions for finding their Indodax Solana deposit
+  address. Landed checks the pasted address on-chain: it can be a USDC token account, or a wallet with or without one. The
+  claim sweeps the USDC to it. All leftover SOL and rent go back to the sender.
+- **Cancel.** "My links" lists the sender's links with live on-chain status and monthly totals. Any unclaimed link can be
+  cancelled, and the USDC returns to the wallet that funded it.
+- **Receipt.** Each link's receipt compares:
+  - the rate written into the transaction;
+  - the market rate when it was sent;
+  - the market rate when it was claimed;
+  - the exchange's rate right now.
+- **Provenance.** Every screen has "Where these numbers come from". It lists each CoinGecko endpoint behind the numbers,
+  with the time fetched and the cache age.
+
+First sendable route: **USDC → Indonesian rupiah via Indodax**. Indodax
+[accepts USDC on Solana](https://blog.indodax.com/id_ID/penambahan-jaringan-solana-untuk-koin-usdc/) and publishes its
+[fees](https://help.indodax.com/hc/id/articles/4416646599705-Rincian-Biaya-Transaksi-di-INDODAX). India (INR), Turkey
+(TRY) and Brazil (BRL) show live rates across their exchanges. They are marked "rates only" until an exchange there is
+confirmed to accept USDC on Solana. Landed never guesses a deposit network.
 
 ## How CoinGecko API is used
 
-Every number on screen comes from a CoinGecko call and is labelled "Data by CoinGecko API". The API key stays on the server
-behind a caching proxy.
+All CoinGecko calls run on the server, so the API key never reaches the browser. Each call goes through a small client
+that caches by TTL, merges duplicate in-flight requests, retries 429 and 5xx responses honouring `retry-after`, and falls
+back to stale data if CoinGecko is down. Every response carries a provenance record.
 
-| Feature | Endpoint |
+| What you see | Endpoint |
 |---|---|
-| Sender's currency to USD | `/exchange_rates` |
-| Exchanges in the recipient's country, trust score | `/exchanges`, `/exchanges/{id}` |
-| Landed amount: price, spread, 2% depth, stale/anomaly flags, trade link | `/coins/{id}/tickers?exchange_ids=…&depth=true` |
-| Reference rate vs local "street" rate | `/simple/price?vs_currencies=…` |
-| "Good day to send?" percentile | `/coins/{id}/market_chart` |
-| Rate at send time vs claim time | `/coins/{id}/market_chart/range` |
+| Landed amount: last price, bid–ask spread, 2% depth, stale/anomaly flags, trade link | `/coins/{id}/tickers?exchange_ids=…&depth=true` |
+| Exchange trust score and name | `/exchanges` |
+| Market average for the outlier check and the "vs market" figure | `/simple/price` |
+| Cost in the sender's own currency | `/exchange_rates` |
+| "Good day to send?" percentile and sparkline | `/coins/{id}/market_chart` |
+| Rate when sent and when claimed, on the receipt | `/coins/{id}/market_chart/range` |
 | USDC peg on Solana | `/onchain/simple/networks/solana/token_price/{mint}` |
-| Send from any token: balances, safety, liquidity, holders | `/onchain/wallets/{address}/balances`, `/onchain/networks/solana/tokens/{address}/info`, `/onchain/networks/solana/tokens/{address}`, `/onchain/networks/solana/tokens/{address}/top_holders` |
-| Live value on the claim page | CoinGecko WebSocket (`CGSimplePrice`) |
+
+Exchange rates are always live mainnet market data, including in devnet mode.
 
 ## How Solana is used
 
-- Wallet connection (Phantom and other Wallet Standard wallets).
-- A claim link: the browser creates a temporary keypair. One signed transaction sends it the USDC plus a little SOL for fees,
-  with a memo holding the quote hash. The key lives in the link's `#fragment`, so the server never sees it.
-- A sweep transaction from the claim page to an exchange deposit address or a wallet. An unclaimed link can be cancelled.
-- Optional: pay with any token, swapped to USDC through Jupiter, with a fair-price check against CoinGecko.
+- `@solana/kit` 8 with the Kit plugin client and Wallet Standard wallets (`@solana/kit-plugin-wallet`).
+- **Fund:** one v0 transaction, signed by the sender's wallet. It contains:
+  - create the link's USDC account;
+  - `transferChecked` the USDC;
+  - transfer the SOL for fees;
+  - an SPL Memo `landed:1|IDR|rate|venue|USDC|amount|time`.
+- **Claim / cancel:** one transaction, signed by the link key in the browser, built without compute-budget instructions so
+  the fee is exactly 5,000 lamports. It contains:
+  - create the destination's USDC account if needed (the link pays);
+  - `transferChecked` everything;
+  - close the link's USDC account;
+  - send all remaining SOL to the sender.
+
+  The link ends at zero lamports.
+- **Safety:**
+  - Rent is read from the cluster, not hard-coded.
+  - The refund always goes to the funding transaction's fee payer. That is the link's very first transaction, read from its
+    full signature history, so dust sent to a link later can't redirect it.
+  - Cancel refunds to the sender address stored on the sender's device.
+  - A link without a valid Landed memo is refused.
+  - Claim and cancel transactions are simulated before they are sent; the wallet shows its own preview of the funding transaction.
 
 ## Run it locally
 
-_Setup steps will be added with the first code commit._ You will need Node.js 22+ and a CoinGecko API key. Copy
-`.env.example` to `.env` and fill in your own values. Never commit `.env`.
+You need Node.js 22+ and pnpm.
+
+```bash
+git clone https://github.com/LSUDOKO/landed && cd landed
+pnpm install
+cp .env.example .env.local   # add your CoinGecko key; never commit it
+pnpm dev                     # http://localhost:3000
+```
+
+The app runs without a CoinGecko key on the public API. The public API is rate-limited, and the on-chain peg check needs
+a key.
+
+### Try a full send and claim on devnet (no real money)
+
+1. Keep `NEXT_PUBLIC_SOLANA_NETWORK=devnet`.
+2. In Phantom or Solflare, switch to Devnet. Get devnet SOL from [faucet.solana.com](https://faucet.solana.com).
+3. Get free devnet USDC from [faucet.circle.com](https://faucet.circle.com) (choose Solana Devnet).
+4. Open `/send`, connect, and create a link for, say, 2 USDC.
+5. Open the link in another browser or a private window. Paste any devnet wallet address and claim.
+6. Back in "My links", the link shows as claimed. Create another one and cancel it to see the refund.
+
+## Tests
+
+```bash
+pnpm typecheck && pnpm lint
+pnpm test       # unit tests + LiteSVM tests of the fund and sweep instructions
+pnpm test:e2e   # Playwright against a real solana-test-validator (needs the Solana CLI)
+```
+
+The end-to-end suite starts a local validator with a USDC mint. It drives the real UI to:
+
+- claim a link into a wallet that has no token account;
+- prove that dust sent to a link can't redirect the refund;
+- cancel a link from "My links".
+
+CI runs both suites on every push.
 
 ## Limits
 
-- Cashing out to local currency happens off-chain, at a verified (KYC) exchange account.
-- A claim link works like cash: anyone with the link can claim it. Share it privately.
-
-## Build checklist
-
-- [ ] Quote engine for USDC → IDR (Indodax)
-- [ ] Claim link: send and sweep on Solana mainnet
-- [ ] Peg check and "good day to send" percentile
-- [ ] Receipts with the on-chain quote hash
-- [ ] Send from any token (Jupiter)
-- [ ] Live claim page (WebSocket)
+- Selling USDC for rupiah happens at the recipient's exchange account, which needs KYC there.
+- A claim link works like cash: anyone with the link can claim it. Share it only with the recipient.
+- "My links" is stored in the sender's browser. Clearing site data loses the ability to cancel from that device. The
+  money stays claimable by the link.
 
 ## Attribution
 

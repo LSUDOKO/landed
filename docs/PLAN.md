@@ -179,3 +179,21 @@ gains nothing. The Jupiter swap uses v1 when the wallet supports it, because it 
 - `SOLANA_RPC_URL` / `NEXT_PUBLIC_SOLANA_RPC_URL`: a mainnet RPC (e.g. Helius free tier). The public RPC rate-limits.
 - `NEXT_PUBLIC_SOLANA_NETWORK`
 - Optional: `JUPITER_API_KEY`
+
+## Changes made during the build (9 Dec 2026)
+
+These override the sections above where they disagree.
+
+- The memo carries the quote itself (`landed:1|FIAT|rate|venue|TOKEN|amount|unixSeconds`), not a hash of it. That way the
+  receipt can show the quoted rate straight from the chain.
+- Leftover SOL and the closed account's rent go back to the sender, not to the recipient. The recipient's destination is
+  usually an exchange deposit address, where stray SOL is lost.
+- Rent is read from the cluster. Mainnet rent fell in 2026, so hard-coded values were wrong.
+- Routes are ranked by rate, not by net amount, because withdrawal fees are only known for some venues.
+- Outliers are judged against the corridor's own median, with a ±25% sanity band against the global rate. India trades
+  USDC at a real 8–10% premium.
+- `/onchain/wallets/{address}/balances` supports EVM networks only, so it can't list a Solana sender's holdings. Sending
+  from any token (Jupiter) was dropped from this version. The token-safety screen that depended on it was dropped too.
+- The claim page polls; it does not use the CoinGecko WebSocket.
+- Cancel refunds to the sender address saved on the sender's device. Claim refunds to the funding transaction's fee payer,
+  found by reading the link's full signature history.
