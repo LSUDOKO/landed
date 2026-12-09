@@ -44,6 +44,7 @@ export type Quote = {
 
 /** Markets further than this from the reference price are treated as broken data and dropped. */
 const OUTLIER_PCT = 10;
+const GLOBAL_SANITY_PCT = 25;
 
 export function buildQuote(args: {
   amount: number;
@@ -57,12 +58,25 @@ export function buildQuote(args: {
   const venueIds = new Set(corridor.venues.map((v) => v.id));
   const best = new Map<string, Route>();
 
-  for (const t of tickers) {
-    if (t.base !== token || t.target !== corridor.fiat) continue;
-    if (t.is_stale || t.is_anomaly || !(t.last > 0)) continue;
+  const candidates = tickers.filter(
+    (t) =>
+      t.base === token &&
+      t.target === corridor.fiat &&
+      !t.is_stale &&
+      !t.is_anomaly &&
+      t.last > 0 &&
+      venueIds.has(t.market.identifier),
+  );
+  // Outliers are judged against the local market's own median, not the global aggregate: some countries trade
+  // dollars at a real, persistent premium (India's USDC/INR sits ~8-10% above the global rate).
+  const lasts = candidates.map((t) => t.last).sort((a, b) => a - b);
+  const median = lasts.length ? (lasts[(lasts.length - 1) >> 1] + lasts[lasts.length >> 1]) / 2 : referenceRate;
+
+  for (const t of candidates) {
     const venueId = t.market.identifier;
-    if (!venueIds.has(venueId)) continue;
-    if (Math.abs((t.last / referenceRate - 1) * 100) > OUTLIER_PCT) continue;
+    if (Math.abs((t.last / median - 1) * 100) > OUTLIER_PCT) continue;
+    // A lone ticker is its own median, so also reject anything wildly off the global rate.
+    if (Math.abs((t.last / referenceRate - 1) * 100) > GLOBAL_SANITY_PCT) continue;
 
     const venue = corridor.venues.find((v) => v.id === venueId)!;
     const spreadPct = typeof t.bid_ask_spread_percentage === "number" ? t.bid_ask_spread_percentage : null;

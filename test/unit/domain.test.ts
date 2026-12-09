@@ -121,3 +121,40 @@ describe("money", () => {
     expect(formatFiat(460300, "IDR", "id-ID")).toMatch(/460\.300/);
   });
 });
+
+describe("local premium markets", () => {
+  it("keeps venues that agree with each other even when far above the global rate", async () => {
+    const { buildQuote } = await import("@/lib/domain/quote");
+    const { getCorridor } = await import("@/lib/corridors");
+    const corridor = getCorridor("INR")!;
+    const mk = (id: string, last: number) => ({
+      base: "USDC",
+      target: "INR",
+      market: { name: id, identifier: id, has_trading_incentive: false },
+      last,
+      volume: 1000,
+      bid_ask_spread_percentage: 0.2,
+      trust_score: null,
+      is_stale: false,
+      is_anomaly: false,
+      last_traded_at: new Date().toISOString(),
+      cost_to_move_up_usd: 5000,
+      cost_to_move_down_usd: 5000,
+      converted_last: { usd: 1 },
+      trade_url: null,
+    });
+    const ids = corridor.venues.map((v) => v.id);
+    const q = buildQuote({
+      amount: 25,
+      token: "USDC",
+      corridor,
+      tickers: [mk(ids[0], 101), mk(ids[1], 100.5), mk(ids[2], 140)] as never,
+      exchanges: {},
+      referenceRate: 92.5,
+    });
+    const kept = q.routes.map((r) => r.venueId);
+    expect(kept).toContain(ids[0]);
+    expect(kept).toContain(ids[1]);
+    expect(kept).not.toContain(ids[2]);
+  });
+});
