@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "landed",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // Public values only. COINGECKO_API_KEY is a Worker secret: `wrangler secret put COINGECKO_API_KEY`.
+  "vars": {
+    "NEXT_PUBLIC_SOLANA_NETWORK": "devnet",
+    "COINGECKO_API_PLAN": "pro"
+  }
+}

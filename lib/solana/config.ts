@@ -34,10 +34,11 @@ export function findStableByMint(mint: string, network: Network = getNetwork()):
 }
 
 export function getRpcUrl(network: Network = getNetwork()): string {
-  return (
-    process.env.NEXT_PUBLIC_SOLANA_RPC_URL ||
-    (network === "mainnet" ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com")
-  );
+  const fallback = network === "mainnet" ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com";
+  const custom = process.env.NEXT_PUBLIC_SOLANA_RPC_URL;
+  // Never pair a devnet app with a mainnet RPC (or the reverse): the mints and the money would not match.
+  const other = network === "mainnet" ? "devnet" : "mainnet";
+  return custom && !custom.includes(other) ? custom : fallback;
 }
 
 export function walletChain(network: Network = getNetwork()) {

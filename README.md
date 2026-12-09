@@ -5,6 +5,8 @@
 Landed is a remittance app built for the [Long Tail: Consumer Apps with CoinGecko Data](https://superteam.fun/earn/hackathon/long-tail)
 hackathon (1–15 Dec 2026).
 
+**Live (devnet, test money only):** https://landed.adoranto737.workers.dev
+
 You send USDC on Solana as a claim link. Before you send, Landed shows how many rupiah your family will get. The figure
 comes from live CoinGecko market data for every exchange in their country. The person you send it to opens the link on any
 phone. They need no wallet and no SOL. They paste their exchange's USDC deposit address and claim. The link pays its own
@@ -125,6 +127,20 @@ a key.
 4. Open `/send`, connect, and create a link for, say, 2 USDC.
 5. Open the link in another browser or a private window. Paste any devnet wallet address and claim.
 6. Back in "My links", the link shows as claimed. Create another one and cancel it to see the refund.
+
+## Deploy (Cloudflare Workers)
+
+Landed runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare).
+
+```bash
+npx wrangler login
+npx wrangler secret put COINGECKO_API_KEY          # server-only
+# NEXT_PUBLIC_* values are baked into the browser bundle at build time:
+NEXT_PUBLIC_SOLANA_NETWORK=devnet NEXT_PUBLIC_SOLANA_RPC_URL=<devnet RPC> pnpm cf:deploy
+```
+
+`wrangler.jsonc` holds the public settings (`NEXT_PUBLIC_SOLANA_NETWORK`, `COINGECKO_API_PLAN`). `pnpm cf:preview` runs
+the built Worker locally in workerd. The app refuses to pair a devnet build with a mainnet RPC URL, or the reverse.
 
 ## Tests
 
