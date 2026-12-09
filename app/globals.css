@@ -146,3 +146,4 @@ code { font-size: .85em; background: #e4e9e3; padding: .05rem .3rem; border-radi
 .alert-banner p + p { margin-top: .5rem; }
 .alert-banner .row, .alerts .row { justify-content: space-between; gap: 1rem; }
 .alerts { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.swap-preview .notice ul { margin: .4rem 0 0; padding-left: 1.1rem; }

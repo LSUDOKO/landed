@@ -29,3 +29,22 @@ export type Exchange = { id: string; name: string; country: string | null; trust
 
 export type OnchainTokenPrice = { data: { attributes: { token_prices: Record<string, string | null> } } };
 
+
+/** GeckoTerminal on-chain token (`/onchain/networks/{net}/tokens/{address}`). Numbers arrive as strings. */
+export type OnchainToken = {
+  data: { attributes: { address: string; name: string; symbol: string; decimals: number; image_url: string | null; price_usd: string | null; coingecko_coin_id: string | null } };
+};
+
+/** `/onchain/networks/{net}/tokens/{address}/info`: authorities, honeypot check, score and holder spread. */
+export type OnchainTokenInfo = {
+  data: {
+    attributes: {
+      gt_score: number | null;
+      gt_verified?: boolean;
+      mint_authority: string | null;
+      freeze_authority: string | null;
+      is_honeypot: string | null;
+      holders?: { count: number | null; distribution_percentage?: { top_10?: string | number | null } } | null;
+    };
+  };
+};
