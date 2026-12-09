@@ -158,3 +158,12 @@ describe("local premium markets", () => {
     expect(kept).not.toContain(ids[2]);
   });
 });
+
+describe("memo in program logs", () => {
+  it("parses the quoted form the SPL Memo program logs", async () => {
+    const { parseMemo } = await import("@/lib/domain/memo");
+    const m = parseMemo('Program log: Memo (len 52): "landed:1|IDR|18400|indodax|USDC|2500000|1765280000"');
+    expect(m?.rate).toBe(18400);
+    expect(m?.amount).toBe(2_500_000n);
+  });
+});

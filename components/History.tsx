@@ -4,7 +4,7 @@ import useSWR from "swr";
 import { address } from "@solana/kit";
 import { loadLinks, claimUrl, type SavedLink } from "@/lib/links";
 import { fetchRent, getRpc, readLink, sendSigned, type LinkState } from "@/lib/solana/chain";
-import { buildSweepInstructions } from "@/lib/solana/claimLink";
+import { ata, buildSweepInstructions } from "@/lib/solana/claimLink";
 import { fragmentToSeed, signerFromSeed } from "@/lib/solana/secret";
 import { explorerTx, getNetwork, getStable } from "@/lib/solana/config";
 import { formatFiat } from "@/lib/domain/money";
@@ -72,13 +72,17 @@ function Month({ month, links }: { month: string; links: SavedLink[] }) {
 function Item({ l }: { l: SavedLink }) {
   const stable = getStable(l.token) ?? getStable("USDC")!;
   const { data, mutate } = useSWR(["link", l.link], () => readLink(getRpc(), address(l.link), stable.mint), { refreshInterval: 30_000 });
+  // Cancel reads only the link's balances, never its history, so spam sent to a link can't block the refund.
+  const { data: bal, mutate: mutateBal } = useSWR(["link-bal", l.link], () => linkBalances(address(l.link), stable.mint), {
+    refreshInterval: 30_000,
+  });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const status = statusOf(data);
+  const status = bal && bal.tokenAmount > 0n ? "waiting" : statusOf(data);
   const fmt = (v: number) => formatFiat(v, l.fiat, getCorridor(l.fiat)?.locale);
 
   async function cancel() {
-    if (!data) return;
+    if (!bal || bal.tokenAmount === 0n) return;
     if (!window.confirm(`Cancel this link and return ${l.amount} USDC to your wallet? The recipient won't be able to claim it.`)) return;
     setBusy(true);
     setErr(null);
@@ -94,12 +98,13 @@ function Item({ l }: { l: SavedLink }) {
         refundTo: sender,
         mint: stable.mint,
         decimals: stable.decimals,
-        amount: data.tokenAmount,
-        linkLamports: data.lamports,
+        amount: bal.tokenAmount,
+        linkLamports: bal.lamports,
         rent,
       });
       await sendSigned(rpc, signer, ixs);
       mutate();
+      mutateBal();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Cancel failed.");
     } finally {
@@ -141,4 +146,13 @@ function Item({ l }: { l: SavedLink }) {
       </span>
     </li>
   );
+}
+
+async function linkBalances(link: ReturnType<typeof address>, mint: ReturnType<typeof address>) {
+  const rpc = getRpc();
+  const [lam, tok] = await Promise.all([
+    rpc.getBalance(link, { commitment: "confirmed" }).send(),
+    rpc.getTokenAccountBalance(await ata(link, mint), { commitment: "confirmed" }).send().catch(() => null),
+  ]);
+  return { lamports: BigInt(lam.value), tokenAmount: tok ? BigInt(tok.value.amount) : 0n };
 }

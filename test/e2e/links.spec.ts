@@ -16,10 +16,15 @@ async function claimInUi(page: Page, secret: string, dest: string) {
 test("recipient claims a link into a fresh wallet; the link pays every fee and the sender gets the SOL back", async ({ page }) => {
   const from = await sender();
   const recipient = (await generateKeyPairSigner()).address;
-  const { secret, link } = await fundLink(from, 2_500_000n);
+  const { secret, link, signature } = await fundLink(from, 2_500_000n);
   const senderSolBefore = await solOf(from.address);
 
   await claimInUi(page, secret, recipient);
+
+  await page.goto(`/r/${signature}?link=${link}&fiat=IDR`);
+  await expect(page.getByRole("heading", { name: "Receipt" })).toBeVisible();
+  await expect(page.getByText(/Rp\s?18\.400 per dollar/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: "Claim transaction" })).toBeVisible({ timeout: 30_000 });
 
   expect(await usdcOf(recipient)).toBe(2_500_000n);
   expect(await solOf(recipient)).toBe(0n);

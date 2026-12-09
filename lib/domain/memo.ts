@@ -22,10 +22,11 @@ export function encodeMemo(q: MemoQuote): string {
 }
 
 export function parseMemo(text: string): MemoQuote | null {
-  // RPC log format wraps memos like `[12] landed:1|...`; take the landed part only.
+  // RPC wraps memos: signature lists as `[12] landed:1|...`, program logs as `Memo (len 60): "landed:1|..."`.
+  // Take the landed part only, up to a closing quote if there is one.
   const start = text.indexOf(PREFIX);
   if (start < 0) return null;
-  const parts = text.slice(start).trim().split("|");
+  const parts = text.slice(start).split('"')[0].trim().split("|");
   if (parts.length !== 7) return null;
   const [, fiat, rate, venue, token, amount, ts] = parts;
   if (!/^[A-Z]{3}$/.test(fiat) || !/^[a-z0-9_-]{1,40}$/.test(venue)) return null;
