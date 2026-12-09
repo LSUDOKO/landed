@@ -102,10 +102,11 @@ export function buildQuote(args: {
     };
     // One route per venue: keep the better market if a venue lists the pair twice.
     const prev = best.get(venueId);
-    if (!prev || route.net > prev.net) best.set(venueId, route);
+    if (!prev || route.rate > prev.rate) best.set(venueId, route);
   }
 
-  const routes = [...best.values()].sort((a, b) => b.net - a.net);
+  // Rank by rate, not net: fees are only known for some venues, so netting them would penalise the venues we verified.
+  const routes = [...best.values()].sort((a, b) => b.rate - a.rate);
   const bestReachable = routes.find((r) => r.reachable) ?? null;
   return {
     fiat: corridor.fiat,
@@ -115,6 +116,6 @@ export function buildQuote(args: {
     routes,
     bestReachable,
     bestOverall: routes[0] ?? null,
-    spreadAcrossVenues: routes.length > 1 ? routes[0].net - routes[routes.length - 1].net : null,
+    spreadAcrossVenues: routes.length > 1 ? routes[0].gross - routes[routes.length - 1].gross : null,
   };
 }

@@ -1,26 +1,140 @@
 @import "tailwindcss";
 
+/*
+  Landed: a money-order slip, not a trading screen.
+  Paper, ink, and one banknote panel for the number that matters.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #eef1ea;
+  --paper-raised: #f8faf6;
+  --ink: #17263a;
+  --ink-soft: #4f5d6b;
+  --note: #1e6b57;
+  --note-deep: #134a3c;
+  --guilloche: #2f5da8;
+  --caution: #9a6412;
+  --caution-bg: #f6ecd8;
+  --danger: #9c2f2f;
+  --line: #cbd3cc;
+  --radius-panel: 18px;
+  --radius-control: 10px;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.55;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+main { flex: 1; width: 100%; max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+a { color: var(--guilloche); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--guilloche); outline-offset: 2px; border-radius: 4px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--paper-raised); padding: .5rem 1rem; z-index: 10; }
+
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; letter-spacing: -0.02em; margin: 0; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 800; }
+h2 { font-size: 1.375rem; font-weight: 700; }
+h3 { font-size: 1.0625rem; font-weight: 700; }
+p { margin: 0; max-width: 62ch; }
+.lede { font-size: 1.125rem; color: var(--ink-soft); margin-top: .75rem; }
+.muted { color: var(--ink-soft); }
+.small { font-size: .875rem; }
+.stack > * + * { margin-top: var(--gap, 1rem); }
+.row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+
+/* Header / footer */
+.site-header {
+  display: flex; align-items: center; gap: 1.25rem;
+  max-width: 46rem; width: 100%; margin: 0 auto; padding: 1.1rem 1.25rem;
+}
+.wordmark { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--ink); text-decoration: none; letter-spacing: -0.03em; }
+.wordmark::after { content: ""; display: inline-block; width: .42em; height: .42em; margin-left: .12em; border-radius: 50%; background: var(--note); }
+.site-header nav { display: flex; gap: 1rem; margin-left: auto; }
+.site-header nav a { color: var(--ink); text-decoration: none; font-weight: 500; }
+.site-header nav a:hover { text-decoration: underline; }
+.net-badge { font-size: .8125rem; font-weight: 600; color: var(--caution); background: var(--caution-bg); padding: .2rem .6rem; border-radius: 999px; }
+.site-footer { max-width: 46rem; width: 100%; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--ink-soft); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+/* Controls */
+label { font-weight: 600; display: block; margin-bottom: .35rem; }
+input, select {
+  font: inherit; color: var(--ink); background: var(--paper-raised);
+  border: 1.5px solid var(--line); border-radius: var(--radius-control);
+  padding: .7rem .85rem; width: 100%;
+}
+input:focus, select:focus { border-color: var(--guilloche); outline: none; box-shadow: 0 0 0 3px rgb(47 93 168 / .18); }
+.amount-input { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; padding: .5rem .85rem; }
+.field-pair { display: grid; grid-template-columns: 1fr minmax(9rem, 40%); gap: .75rem; align-items: end; }
+.btn {
+  font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: var(--radius-control);
+  padding: .85rem 1.25rem; background: var(--note); color: #fff; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+}
+.btn:hover { background: var(--note-deep); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn.secondary { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn.secondary:hover { background: var(--paper-raised); }
+.btn.wide { width: 100%; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--guilloche); text-decoration: underline; cursor: pointer; }
+
+/* The banknote panel: the one bold thing on every page */
+.note-panel {
+  position: relative; overflow: hidden; color: #f4f7f2;
+  background: var(--note); border-radius: var(--radius-panel);
+  padding: 1.5rem 1.5rem 1.25rem; isolation: isolate;
+}
+.note-panel .guilloche { position: absolute; inset: 0; z-index: -1; opacity: .22; pointer-events: none; }
+.note-panel .figure { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.6rem, 11vw, 4.6rem); line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; margin: .35rem 0 .5rem; word-break: break-word; }
+.note-panel .caption { color: #d6e6df; font-size: .9375rem; }
+.note-panel a { color: #fff; }
+.note-panel .attrib { margin-top: 1rem; font-size: .8125rem; color: #c3d9d0; }
+
+/* Plain panels */
+.panel { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; }
+.notice { border-left: 4px solid var(--caution); background: var(--caution-bg); padding: .85rem 1rem; border-radius: 0 10px 10px 0; }
+.notice.danger { border-color: var(--danger); background: #f6e1e1; }
+.notice.ok { border-color: var(--note); background: #dcebe4; }
+
+/* Venue list */
+.venues { list-style: none; padding: 0; margin: 0; }
+.venues li { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; padding: .85rem 0; border-top: 1px solid var(--line); }
+.venues li:first-child { border-top: 0; }
+.venues .amt { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; text-align: right; font-variant-numeric: tabular-nums; }
+.venues .meta { grid-column: 1 / -1; font-size: .875rem; color: var(--ink-soft); }
+.tag { display: inline-block; font-size: .75rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; margin-left: .4rem; vertical-align: 1px; }
+.tag.reach { background: #dcebe4; color: var(--note-deep); }
+.tag.rate-only { background: #e4e8ee; color: var(--ink-soft); }
+
+/* Steps that really are a sequence */
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: s; position: relative; padding: 0 0 1rem 2.4rem; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -.05rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font-weight: 600; font-size: .875rem; }
+
+.meter { height: .6rem; background: #dfe5df; border-radius: 999px; position: relative; margin: .6rem 0 .3rem; }
+.meter > span { position: absolute; top: -.3rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--ink); border: 3px solid var(--paper-raised); transform: translateX(-50%); }
+.spark { width: 100%; height: 64px; display: block; }
+
+details.provenance { font-size: .875rem; }
+details.provenance summary { cursor: pointer; font-weight: 600; }
+details.provenance table { width: 100%; border-collapse: collapse; margin-top: .6rem; }
+details.provenance td, details.provenance th { text-align: left; padding: .3rem .4rem .3rem 0; border-top: 1px solid var(--line); vertical-align: top; }
+code { font-size: .85em; background: #e4e9e3; padding: .05rem .3rem; border-radius: 4px; word-break: break-all; }
+
+.addr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8125rem; word-break: break-all; }
+.skeleton { background: linear-gradient(90deg, #e2e7e1, #eef1ea, #e2e7e1); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 8px; min-height: 1.2em; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+@media (max-width: 520px) {
+  .field-pair { grid-template-columns: 1fr; }
+  .site-header { flex-wrap: wrap; }
 }

@@ -56,7 +56,7 @@ describe("quote engine on real CoinGecko tickers (9 Dec 2026)", () => {
 
   it("separates best reachable over Solana from best overall", () => {
     expect(q.bestReachable?.venueId).toBe("indodax");
-    expect(q.routes[0].net).toBeGreaterThanOrEqual(q.routes[1].net);
+    expect(q.routes[0].rate).toBeGreaterThanOrEqual(q.routes[1].rate);
     expect(q.bestOverall?.reachable).toBe(false);
   });
 

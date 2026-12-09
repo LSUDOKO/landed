@@ -4,6 +4,7 @@ import "server-only";
  * Server-only CoinGecko client. The API key never leaves this module: responses carry a `source` record (endpoint,
  * params, time, cache age, plan) for the provenance panel, never the key or the full URL with the key.
  */
+export type Env = Record<string, string | undefined>;
 export type Plan = "pro" | "demo" | "public";
 
 export type Source = {
@@ -26,7 +27,7 @@ export class CoinGeckoError extends Error {
   }
 }
 
-export function getPlan(env: NodeJS.ProcessEnv = process.env): Plan {
+export function getPlan(env: Env = process.env): Plan {
   const p = env.COINGECKO_API_PLAN?.toLowerCase();
   if (!env.COINGECKO_API_KEY) return "public";
   if (p === "pro" || p === "analyst" || p === "lite" || p === "enterprise") return "pro";
@@ -52,7 +53,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export type GetOptions = {
   ttlSeconds: number;
-  env?: NodeJS.ProcessEnv;
+  env?: Env;
   fetchImpl?: typeof fetch;
   now?: () => number;
 };
