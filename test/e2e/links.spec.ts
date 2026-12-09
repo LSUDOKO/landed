@@ -5,6 +5,8 @@ import { fundLink, rpc, sendSol, sender, solOf, usdcOf } from "./helpers";
 async function claimInUi(page: Page, secret: string, dest: string) {
   await page.goto(`/c#k=${secret}`);
   await expect(page.getByText(/Someone sent you 2\.50 USDC/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Live: .* last traded \d+/)).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: "test-results/claim-live.png" });
   await page.getByLabel("Your USDC deposit address (Solana)").fill(dest);
   await page.getByLabel("Your USDC deposit address (Solana)").blur();
   await expect(page.getByText(/This wallet has no USDC account yet/)).toBeVisible();

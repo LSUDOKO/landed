@@ -6,11 +6,11 @@ import { Guilloche } from "./Guilloche";
 import { Provenance } from "./Provenance";
 import { Sparkline } from "./Sparkline";
 
-export function useQuote(fiat: string, amount: number, token: "USDC" | "USDT" = "USDC", home?: string) {
+export function useQuote(fiat: string, amount: number, token: "USDC" | "USDT" = "USDC", home?: string, refreshMs = 30_000) {
   const ok = amount > 0 && amount <= 100_000;
   const h = home ? `&home=${home}` : "";
   return useSWR<QuoteResponse>(ok ? `/api/quote?fiat=${fiat}&amount=${amount}&token=${token}${h}` : null, fetcher, {
-    refreshInterval: 30_000,
+    refreshInterval: refreshMs,
     keepPreviousData: true,
   });
 }

@@ -16,6 +16,8 @@ export type Corridor = {
   fiat: string;
   country: string;
   flag: string;
+  /** The currency as people say it: "rupiah". */
+  currencyName: string;
   /** Currency symbol / locale for formatting */
   locale: string;
   venues: Venue[];
@@ -24,6 +26,7 @@ export type Corridor = {
 export const CORRIDORS: Corridor[] = [
   {
     fiat: "IDR",
+    currencyName: "rupiah",
     country: "Indonesia",
     flag: "🇮🇩",
     locale: "id-ID",
@@ -47,6 +50,7 @@ export const CORRIDORS: Corridor[] = [
   },
   {
     fiat: "INR",
+    currencyName: "rupees",
     country: "India",
     flag: "🇮🇳",
     locale: "en-IN",
@@ -54,6 +58,7 @@ export const CORRIDORS: Corridor[] = [
   },
   {
     fiat: "TRY",
+    currencyName: "lira",
     country: "Türkiye",
     flag: "🇹🇷",
     locale: "tr-TR",
@@ -61,6 +66,7 @@ export const CORRIDORS: Corridor[] = [
   },
   {
     fiat: "BRL",
+    currencyName: "reais",
     country: "Brazil",
     flag: "🇧🇷",
     locale: "pt-BR",

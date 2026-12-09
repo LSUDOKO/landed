@@ -16,7 +16,8 @@ export function tickers(coinId: string, exchangeIds: string[]) {
   return cgGet<TickersResponse>(
     `/coins/${coinId}/tickers`,
     { exchange_ids: exchangeIds.join(","), depth: true, include_exchange_logo: false },
-    { ttlSeconds: 60 },
+    // Short: the claim page refreshes every 15 s to show the value moving.
+    { ttlSeconds: 15 },
   );
 }
 

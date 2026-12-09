@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Bricolage_Grotesque, IBM_Plex_Sans } from "next/font/google";
 import { getNetwork } from "@/lib/solana/config";
+import { AlertWatcherClient } from "@/components/ClientOnly";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"], weight: ["500", "700", "800"] });
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </span>
           ) : null}
         </header>
+        <AlertWatcherClient />
         <main id="main">{children}</main>
         <footer className="site-footer">
           <p>

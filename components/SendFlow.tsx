@@ -7,6 +7,7 @@ import { getWalletClient } from "./wallet/client";
 import { WalletPicker } from "./wallet/WalletPicker";
 import { QuoteView, useQuote } from "./QuoteView";
 import { CurrencySelect } from "./CurrencySelect";
+import { RateAlertPanel } from "./RateAlert";
 import { Guilloche } from "./Guilloche";
 import { getStable, getNetwork, explorerTx } from "@/lib/solana/config";
 import { address } from "@solana/kit";
@@ -167,6 +168,7 @@ export default function SendFlow() {
           </p>
         ) : null}
       </section>
+      {best && data ? <RateAlertPanel fiat={fiat} locale={data.corridor.locale} bestRate={best.rate} venue={best.venueName} /> : null}
     </div>
   );
 }

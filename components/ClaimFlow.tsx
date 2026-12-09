@@ -5,6 +5,7 @@ import { isAddress, type KeyPairSigner } from "@solana/kit";
 import { Guilloche } from "./Guilloche";
 import { Provenance } from "./Provenance";
 import { useQuote } from "./QuoteView";
+import { Ago, LiveNumber } from "./Live";
 import { fragmentToSeed, parseClaimHash, signerFromSeed } from "@/lib/solana/secret";
 import { fetchRent, getRpc, readLink, resolveDestination, sendSigned, type LinkState } from "@/lib/solana/chain";
 import { buildSweepInstructions, type Destination } from "@/lib/solana/claimLink";
@@ -35,7 +36,7 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
   const fiat = memo?.fiat ?? "IDR";
   const corridor = getCorridor(fiat);
   const amount = state ? fromBaseUnits(state.tokenAmount, stable.decimals) : 0;
-  const { data: q } = useQuote(fiat, amount);
+  const { data: q } = useQuote(fiat, amount, "USDC", undefined, 15_000);
   const route = q?.quote.routes.find((r) => r.venueId === memo?.venue) ?? q?.quote.bestReachable ?? null;
 
   const [dest, setDest] = useState("");
@@ -151,12 +152,21 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
       <section className="note-panel" aria-live="polite">
         <Guilloche />
         <p className="caption">Someone sent you {amount.toFixed(2)} USDC. Today that&apos;s about</p>
-        <p className="figure">{route ? fmt(route.withdrawalFee !== null ? route.net : route.gross) : `${amount.toFixed(2)} USDC`}</p>
+        <p className="figure">
+          {route ? <LiveNumber value={route.withdrawalFee !== null ? route.net : route.gross} format={fmt} /> : `${amount.toFixed(2)} USDC`}
+        </p>
         <p className="caption">
           {route
-            ? `in rupiah at ${route.venueName}${route.withdrawalFee !== null ? ", after the bank withdrawal fee" : ""}. The rate moves until you sell.`
+            ? `in ${corridor?.currencyName ?? fiat} at ${route.venueName}${route.withdrawalFee !== null ? ", after the bank withdrawal fee" : ""}. The rate moves until you sell.`
             : "Loading today's rate…"}
         </p>
+        {route ? (
+          <p className="live small">
+            <span className="live-dot" aria-hidden="true" />
+            Live: {route.venueName} last traded <Ago iso={route.lastTradedAt} />, at {fmt(route.rate)} per dollar
+            {memo && memo.rate > 0 ? <RateChange now={route.rate} then={memo.rate} /> : null}
+          </p>
+        ) : null}
         {memo ? (
           <p className="attrib">
             When it was sent: {fmt(memo.rate)} per dollar at {route?.venueName ?? memo.venue}. Data by CoinGecko API.
@@ -230,4 +240,10 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
       {q ? <Provenance sources={q.sources} /> : null}
     </div>
   );
+}
+
+function RateChange({ now, then }: { now: number; then: number }) {
+  const pct = ((now - then) / then) * 100;
+  if (Math.abs(pct) < 0.05) return <>, about the same as when it was sent.</>;
+  return <>, {pct > 0 ? "up" : "down"} {Math.abs(pct).toFixed(1)}% since it was sent.</>;
 }
