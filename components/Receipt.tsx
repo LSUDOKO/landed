@@ -18,7 +18,7 @@ export default function Receipt({ sig }: { sig: string }) {
   const [link] = useState(() => new URLSearchParams(window.location.search).get("link"));
 
   const { data: tx, error } = useSWR(["tx", sig], async () => {
-    const r = await getRpc().getTransaction(toSignature(sig), { maxSupportedTransactionVersion: 0, encoding: "json", commitment: "confirmed" }).send();
+    const r = await getRpc().getTransaction(toSignature(sig), { maxSupportedTransactionVersion: 1, encoding: "json", commitment: "confirmed" }).send();
     if (!r) throw new Error("Transaction not found on this network.");
     const memoLine = r.meta?.logMessages?.find((m) => m.includes("landed:1")) ?? null;
     return { memo: memoLine ? parseMemo(memoLine) : null, blockTime: r.blockTime === null ? null : Number(r.blockTime), ok: r.meta?.err === null };

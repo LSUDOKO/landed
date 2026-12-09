@@ -3,6 +3,8 @@
 export type SavedLink = {
   secret: string;
   link: string;
+  /** The wallet that funded the link. Cancel always refunds here, never to an address read from chain history. */
+  sender: string;
   amount: string;
   token: "USDC" | "USDT";
   fiat: string;

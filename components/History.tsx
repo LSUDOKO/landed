@@ -78,7 +78,7 @@ function Item({ l }: { l: SavedLink }) {
   const fmt = (v: number) => formatFiat(v, l.fiat, getCorridor(l.fiat)?.locale);
 
   async function cancel() {
-    if (!data?.funding) return;
+    if (!data) return;
     if (!window.confirm(`Cancel this link and return ${l.amount} USDC to your wallet? The recipient won't be able to claim it.`)) return;
     setBusy(true);
     setErr(null);
@@ -86,7 +86,7 @@ function Item({ l }: { l: SavedLink }) {
       const rpc = getRpc();
       const signer = await signerFromSeed(fragmentToSeed(l.secret));
       const rent = await fetchRent(rpc);
-      const sender = data.funding.sender;
+      const sender = address(l.sender);
       const senderAta = await rpc.getTokenAccountsByOwner(sender, { mint: stable.mint }, { encoding: "base64" }).send();
       const ixs = await buildSweepInstructions({
         link: signer,

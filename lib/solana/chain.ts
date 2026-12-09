@@ -51,7 +51,7 @@ export async function readLink(rpc: Rpc, link: Address, mint: Address): Promise<
   const [lamports, tokenAcc, sigs] = await Promise.all([
     rpc.getBalance(link, { commitment: "confirmed" }).send(),
     rpc.getAccountInfo(linkAta, { encoding: "base64", commitment: "confirmed" }).send(),
-    rpc.getSignaturesForAddress(link, { limit: 20, commitment: "confirmed" }).send(),
+    allSignatures(rpc, link),
   ]);
 
   let tokenAmount = 0n;
@@ -60,30 +60,46 @@ export async function readLink(rpc: Rpc, link: Address, mint: Address): Promise<
     if (data.length === 165) tokenAmount = getTokenDecoder().decode(data).amount;
   }
 
+  // The funding transaction is the link's very first successful transaction: the link address is random and unknown
+  // until it is funded, so nobody can get in before it. Anyone can send dust afterwards, which is why we page all the
+  // way back instead of trusting a window, and why the funding memo must parse.
   const ok = sigs.filter((s) => s.err === null);
   const oldest = ok[ok.length - 1];
   let funding: LinkState["funding"] = null;
-  if (oldest) {
+  const memo = oldest?.memo ? parseMemo(oldest.memo) : null;
+  if (oldest && memo) {
     const tx = await rpc
-      .getTransaction(oldest.signature, { maxSupportedTransactionVersion: 0, encoding: "json", commitment: "confirmed" })
+      .getTransaction(oldest.signature, { maxSupportedTransactionVersion: 1, encoding: "json", commitment: "confirmed" })
       .send();
     const sender = tx?.transaction.message.accountKeys[0];
     if (sender) {
       funding = {
         signature: oldest.signature,
         sender: address(sender),
-        memo: oldest.memo ? parseMemo(oldest.memo) : null,
+        memo,
         blockTime: oldest.blockTime === null ? null : Number(oldest.blockTime),
       };
     }
   }
   const newest = ok[0];
   const settledBy =
-    newest && oldest && newest.signature !== oldest.signature
+    newest && oldest && newest.signature !== oldest.signature && tokenAmount === 0n
       ? { signature: newest.signature, blockTime: newest.blockTime === null ? null : Number(newest.blockTime) }
       : null;
 
   return { link, tokenAmount, lamports: BigInt(lamports.value), tokenAccountExists: !!tokenAcc.value, funding, settledBy };
+}
+
+async function allSignatures(rpc: Rpc, link: Address) {
+  const out = [];
+  let before: Signature | undefined;
+  for (let page = 0; page < 20; page++) {
+    const batch = await rpc.getSignaturesForAddress(link, { limit: 1000, before, commitment: "confirmed" }).send();
+    out.push(...batch);
+    if (batch.length < 1000) return out;
+    before = batch[batch.length - 1].signature;
+  }
+  throw new Error("This link has too much activity to read safely.");
 }
 
 /**

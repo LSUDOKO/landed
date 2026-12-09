@@ -89,6 +89,14 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
     );
   }
 
+  if (state.tokenAmount > 0n && !state.funding) {
+    return (
+      <p className="notice danger">
+        This link holds money but wasn&apos;t created by Landed, so it can&apos;t be claimed here. Ask the sender how they made it.
+      </p>
+    );
+  }
+
   if (state.tokenAmount === 0n) {
     return (
       <p className="notice">

@@ -82,6 +82,7 @@ export default function SendFlow() {
       saveLink({
         secret,
         link: link.address,
+        sender: connected.signer.address,
         amount,
         token: "USDC",
         fiat,
