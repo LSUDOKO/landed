@@ -1,0 +1,53 @@
+import { address, type Address } from "@solana/kit";
+
+export type Network = "mainnet" | "devnet";
+export type StableSymbol = "USDC" | "USDT";
+
+export type StableToken = {
+  symbol: StableSymbol;
+  coingeckoId: "usd-coin" | "tether";
+  mint: Address;
+  decimals: number;
+};
+
+// Mint addresses: Circle docs (developers.circle.com/stablecoins/usdc-contract-addresses), Tether for USDT.
+const MINTS: Record<Network, Partial<Record<StableSymbol, StableToken>>> = {
+  mainnet: {
+    USDC: { symbol: "USDC", coingeckoId: "usd-coin", mint: address("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"), decimals: 6 },
+    USDT: { symbol: "USDT", coingeckoId: "tether", mint: address("Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"), decimals: 6 },
+  },
+  devnet: {
+    USDC: { symbol: "USDC", coingeckoId: "usd-coin", mint: address("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"), decimals: 6 },
+  },
+};
+
+export function getNetwork(): Network {
+  return process.env.NEXT_PUBLIC_SOLANA_NETWORK === "mainnet" ? "mainnet" : "devnet";
+}
+
+export function getStable(symbol: StableSymbol, network: Network = getNetwork()): StableToken | null {
+  return MINTS[network][symbol] ?? null;
+}
+
+export function findStableByMint(mint: string, network: Network = getNetwork()): StableToken | null {
+  return Object.values(MINTS[network]).find((t) => t?.mint === mint) ?? null;
+}
+
+export function getRpcUrl(network: Network = getNetwork()): string {
+  return (
+    process.env.NEXT_PUBLIC_SOLANA_RPC_URL ||
+    (network === "mainnet" ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com")
+  );
+}
+
+export function walletChain(network: Network = getNetwork()) {
+  return network === "mainnet" ? ("solana:mainnet" as const) : ("solana:devnet" as const);
+}
+
+export function explorerTx(signature: string, network: Network = getNetwork()): string {
+  return `https://solscan.io/tx/${signature}${network === "devnet" ? "?cluster=devnet" : ""}`;
+}
+
+export function explorerAccount(addr: string, network: Network = getNetwork()): string {
+  return `https://solscan.io/account/${addr}${network === "devnet" ? "?cluster=devnet" : ""}`;
+}
