@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageShell } from "@/components/site/PageShell";
 import { ClaimFlowClient } from "@/components/ClientOnly";
 
 export const metadata: Metadata = {
@@ -9,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function ClaimPage() {
-  return <ClaimFlowClient />;
+  return (
+    <PageShell>
+      <ClaimFlowClient />
+    </PageShell>
+  );
 }

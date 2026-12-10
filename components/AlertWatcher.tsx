@@ -33,7 +33,7 @@ export default function AlertWatcher() {
   const hits = alerts.filter((a) => a.hit);
   if (!hits.length) return null;
   return (
-    <div className="alert-banner" role="status">
+    <div className="alert-banner glass" role="status">
       {hits.map((a) => (
         <p key={a.id} className="row">
           <span>

@@ -266,7 +266,7 @@ function Share({ done, amount, fiat, landed }: { done: Done; amount: string; fia
         </p>
       </section>
       <div className="panel stack">
-        <div style={{ background: "#fff", padding: "1rem", borderRadius: 12, width: "fit-content" }}>
+        <div style={{ background: "#fff", padding: "1rem", borderRadius: 16, width: "fit-content" }}>
           <QRCodeSVG value={done.url} size={180} aria-label="QR code of the claim link" />
         </div>
         <div className="row">

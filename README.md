@@ -7,9 +7,13 @@ hackathon (1–15 Dec 2026).
 
 **Live (devnet, test money only):** https://landed.adoranto737.workers.dev
 
+![Landed home page: brush wordmark over a black-and-white street on a slow shutter](docs/screenshots/hero.png)
+
 | Before you send | Pay with any token | Rate alerts | What the recipient sees |
 |---|---|---|---|
 | ![Live quote](docs/screenshots/home.png) | ![Jupiter swap checked against CoinGecko](docs/screenshots/pay-with-token.png) | ![Rate alert](docs/screenshots/rate-alert.png) | ![Live claim value](docs/screenshots/claim-live.png) |
+
+![What you get: six brush-drawn feature cards](docs/screenshots/features.png)
 
 You send USDC on Solana as a claim link. Before you send, Landed shows how many rupiah your family will get. The figure
 comes from live CoinGecko market data for every exchange in their country. The person you send it to opens the link on any
@@ -195,6 +199,17 @@ CI runs both suites on every push.
   web push), which is not set up.
 - "My links" is stored in the sender's browser. On an iPhone, the home-screen app and Safari keep separate lists. Clearing site data loses the ability to cancel from that device. The
   money stays claimable by the link.
+
+## Design
+
+Black, white and one brush. The hero is a black-and-white street on a slow shutter with brush ribbons in the corners,
+and every control is a pane of glass in front of it. Motion is done with [Motion](https://motion.dev): the wordmark and
+ribbons are revealed along their own strokes, the hero moves against the scroll, and sections settle in as they arrive.
+Visitors who ask for reduced motion get the finished frame.
+
+All the pictures (the plate, the ribbons, the wordmark, the icon, the card drawings) are drawn in code, not generated:
+sources and how to redraw them are in [`art/`](art/README.md). `scripts/brand-assets.mjs` rebuilds the icons and the
+link-preview cards from them. Headings are set in Covered By Your Grace; partner logos are the owners' own marks.
 
 ## Attribution
 

@@ -7,7 +7,7 @@ export function Sparkline({ prices, label }: { prices: [number, number][]; label
   const last = pts.split(" ").pop()!.split(",");
   return (
     <svg className="spark" viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label={label}>
-      <polyline points={pts} fill="none" stroke="var(--guilloche)" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
+      <polyline points={pts} fill="none" stroke="#fff" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
       <circle cx={last[0]} cy={last[1]} r="3.5" fill="var(--ink)" />
     </svg>
   );
