@@ -26,12 +26,12 @@ export function LiveNumber({ value, format }: { value: number; format: (v: numbe
 }
 
 /** "12s ago", counted from a timestamp the data source reported. */
-export function Ago({ iso }: { iso: string }) {
+export function Ago({ iso, format }: { iso: string; format?: (seconds: number) => string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  return <>{s < 90 ? `${s}s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`}</>;
+  return <>{format ? format(s) : s < 90 ? `${s}s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`}</>;
 }

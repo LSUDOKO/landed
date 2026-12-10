@@ -13,7 +13,7 @@ async function open(path, opts = {}) {
   const problems = [];
   page.on("pageerror", (e) => problems.push("js: " + e.message.slice(0, 160)));
   page.on("console", (m) => { if (m.type() === "error") problems.push("console: " + m.text().slice(0, 160)); });
-  page.on("response", (r) => { if (r.status() >= 400 && !r.url().includes("/api/history?")) problems.push(`http ${r.status()}: ${r.url().replace(base, "").slice(0, 90)}`); });
+  page.on("response", (r) => { if (r.status() >= 400 && !r.url().includes("/api/history?") && !r.url().endsWith("/no-such-page")) problems.push(`http ${r.status()}: ${r.url().replace(base, "").slice(0, 90)}`); });
   page.on("requestfailed", (r) => { if (!r.url().includes("_rsc=") && r.failure()?.errorText !== "net::ERR_ABORTED") problems.push(`failed: ${r.url().replace(base, "").slice(0, 90)} ${r.failure()?.errorText}`); });
   const res = await page.goto(base + path, { waitUntil: "networkidle", timeout: 90_000 });
   return { ctx, page, problems, status: res?.status() };
@@ -121,6 +121,13 @@ for (const [label, opts] of [["desktop 1440", { w: 1440 }], ["tablet 820", { w: 
   const res = await page.request.get(base + "/api/actions/pay?to=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM&usdc=27.65&fiat=IDR&n=Mum");
   const action = await res.json();
   ok("Blink endpoint describes the request with a live CoinGecko value", res.headers()["access-control-allow-origin"] === "*" && /CoinGecko/.test(action.description) && action.links.actions.length === 1, action.title);
+  await ctx.close();
+}
+
+// 4c. a wrong address gets a real 404 page, not a blank one
+{
+  const { ctx, page, status } = await open("/no-such-page");
+  ok("unknown pages return 404 with a way back", status === 404 && (await page.locator("h1").innerText()).includes("Nothing landed here") && (await page.locator("main a.btn").count()) === 2);
   await ctx.close();
 }
 

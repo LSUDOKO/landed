@@ -12,6 +12,7 @@ import { buildSweepInstructions, type Destination } from "@/lib/solana/claimLink
 import { explorerTx, getNetwork, getStable } from "@/lib/solana/config";
 import { formatFiat, fromBaseUnits } from "@/lib/domain/money";
 import { getCorridor } from "@/lib/corridors";
+import { CLAIM_TEXT, loadLang, saveLang, type ClaimText, type Lang } from "@/lib/claimText";
 
 export default function ClaimFlow() {
   // Client-only component: the secret is read from the #fragment, which browsers never send to a server.
@@ -20,13 +21,36 @@ export default function ClaimFlow() {
     revalidateOnFocus: false,
   });
 
-  if (!raw) return <p className="notice danger">This page needs the full claim link. Ask the sender to share it again.</p>;
-  if (error) return <p className="notice danger">{error instanceof Error ? error.message : "This claim link is damaged."}</p>;
-  if (!signer) return <p className="muted">Opening your link…</p>;
-  return <Claim signer={signer} />;
+  const [lang, setLang] = useState<Lang>(loadLang);
+  const t = CLAIM_TEXT[lang];
+  const pick = (l: Lang) => {
+    saveLang(l);
+    setLang(l);
+  };
+  return (
+    <div className="stack" lang={lang}>
+      <div className="lang" role="group" aria-label="Language / Bahasa">
+        <button className={lang === "en" ? "on" : undefined} aria-pressed={lang === "en"} onClick={() => pick("en")}>
+          English
+        </button>
+        <button className={lang === "id" ? "on" : undefined} aria-pressed={lang === "id"} onClick={() => pick("id")}>
+          Bahasa Indonesia
+        </button>
+      </div>
+      {!raw ? (
+        <p className="notice danger">{t.needsLink}</p>
+      ) : error ? (
+        <p className="notice danger">{t.damaged}</p>
+      ) : !signer ? (
+        <p className="muted">{t.opening}</p>
+      ) : (
+        <Claim signer={signer} t={t} />
+      )}
+    </div>
+  );
 }
 
-function Claim({ signer }: { signer: KeyPairSigner }) {
+function Claim({ signer, t }: { signer: KeyPairSigner; t: ClaimText }) {
   const stable = getStable("USDC")!;
   const { data: state, error, mutate } = useSWR<LinkState>(["link", signer.address], () => readLink(getRpc(), signer.address, stable.mint), {
     refreshInterval: 20_000,
@@ -46,7 +70,7 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
   const [err, setErr] = useState<string | null>(null);
   const [claimedSig, setClaimedSig] = useState<string | null>(null);
 
-  if (error) return <p className="notice danger">Couldn&apos;t reach the Solana network. Check your connection and reload.</p>;
+  if (error) return <p className="notice danger">{t.noNetwork}</p>;
   if (!state) return <div className="note-panel"><Guilloche /><div className="skeleton" style={{ height: "4rem", opacity: 0.3 }} /></div>;
 
   const fmt = (v: number) => formatFiat(v, fiat, corridor?.locale);
@@ -58,31 +82,29 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
       <div className="stack">
         <section className="note-panel">
           <Guilloche />
-          <p className="caption">This link has been claimed</p>
-          <p className="figure">{claimedSig ? "Landed." : "Already claimed"}</p>
+          <p className="caption">{t.claimedCaption}</p>
+          <p className="figure">{claimedSig ? t.landed : t.alreadyClaimed}</p>
           <p className="caption">
-            {claimedSig
-              ? "The USDC is on its way to your exchange account. Indodax usually shows Solana deposits within a few minutes."
-              : "The money in this link was already sent out, either to the recipient or back to the sender."}
+            {claimedSig ? t.onItsWay(route?.venueName ?? "Indodax") : t.alreadyOut}
           </p>
         </section>
         <p className="small">
           <a href={explorerTx(sig)} target="_blank" rel="noreferrer">
-            See the transaction
+            {t.seeTx}
           </a>
           {receipt ? (
             <>
               {" "}
-              · <a href={receipt}>Receipt</a>
+              · <a href={receipt}>{t.receipt}</a>
             </>
           ) : null}
         </p>
         {claimedSig ? (
           <section className="panel stack">
-            <h2>Turn it into rupiah</h2>
+            <h2>{t.toLocal(corridor?.currencyName ?? fiat)}</h2>
             <ol className="steps">
-              <li>In Indodax, open the USDC/IDR market and sell your USDC.</li>
-              <li>Withdraw the rupiah to your bank account. Indodax charges Rp10.000 per bank withdrawal; the minimum is Rp100.000.</li>
+              <li>{t.sell(route?.venueName ?? "Indodax", fiat)}</li>
+              <li>{t.withdraw}</li>
             </ol>
           </section>
         ) : null}
@@ -92,30 +114,25 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
 
   if (state.tokenAmount > 0n && !state.funding) {
     return (
-      <p className="notice danger">
-        This link holds money but wasn&apos;t created by Landed, so it can&apos;t be claimed here. Ask the sender how they made it.
-      </p>
+      <p className="notice danger">{t.notOurs}</p>
     );
   }
 
   if (state.tokenAmount === 0n) {
     return (
-      <p className="notice">
-        This link is empty. It may not be funded yet, or it was made on a different network than this site ({getNetwork()}). Ask the
-        sender to check.
-      </p>
+      <p className="notice">{t.empty(getNetwork())}</p>
     );
   }
 
   async function check() {
     setErr(null);
     setResolved(null);
-    if (!isAddress(dest.trim())) return setErr("That doesn't look like a Solana address. Copy it again from Indodax.");
-    if (dest.trim() === signer.address) return setErr("That's the link's own address. Paste your deposit address.");
+    if (!isAddress(dest.trim())) return setErr(t.badAddress);
+    if (dest.trim() === signer.address) return setErr(t.ownAddress);
     try {
       setResolved(await resolveDestination(getRpc(), dest, stable.mint));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't check that address.");
+      setErr(e instanceof Error ? e.message : t.cantCheck);
     }
   }
 
@@ -140,7 +157,7 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
       setClaimedSig(sig);
       mutate();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "The claim didn't go through. Nothing was sent; try again.");
+      setErr(e instanceof Error ? e.message : t.claimFailed);
     } finally {
       setBusy(false);
     }
@@ -151,25 +168,23 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
     <div className="stack" style={{ ["--gap" as string]: "1.5rem" }}>
       <section className="note-panel" aria-live="polite">
         <Guilloche />
-        <p className="caption">Someone sent you {amount.toFixed(2)} USDC. Today that&apos;s about</p>
+        <p className="caption">{t.sentYou(amount.toFixed(2))}</p>
         <p className="figure">
           {route ? <LiveNumber value={route.withdrawalFee !== null ? route.net : route.gross} format={fmt} /> : `${amount.toFixed(2)} USDC`}
         </p>
         <p className="caption">
-          {route
-            ? `in ${corridor?.currencyName ?? fiat} at ${route.venueName}${route.withdrawalFee !== null ? ", after the bank withdrawal fee" : ""}. The rate moves until you sell.`
-            : "Loading today's rate…"}
+          {route ? t.inAt(corridor?.currencyName ?? fiat, route.venueName, route.withdrawalFee !== null) : t.loadingRate}
         </p>
         {route ? (
           <p className="live small">
             <span className="live-dot" aria-hidden="true" />
-            Live: {route.venueName} last traded <Ago iso={route.lastTradedAt} />, at {fmt(route.rate)} per dollar
-            {memo && memo.rate > 0 ? <RateChange now={route.rate} then={memo.rate} /> : null}
+            {t.live} {route.venueName} {t.lastTraded} <Ago iso={route.lastTradedAt} format={t.ago} />, {t.at} {fmt(route.rate)} {t.perDollar}
+            {memo && memo.rate > 0 ? <RateChange now={route.rate} then={memo.rate} t={t} /> : null}
           </p>
         ) : null}
         {memo ? (
           <p className="attrib">
-            When it was sent: {fmt(memo.rate)} per dollar at {route?.venueName ?? memo.venue}. Data by CoinGecko API.
+            {t.whenSent(fmt(memo.rate), route?.venueName ?? memo.venue)}
           </p>
         ) : null}
       </section>
@@ -178,24 +193,27 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
         .filter((w) => /minimum/i.test(w))
         .map((w) => (
           <p key={w} className="notice small">
-            {w} You can still claim it and add to it later.
+            {w}
+            {t.stillClaim}
           </p>
         ))}
 
       <section className="panel stack" aria-labelledby="claim">
-        <h2 id="claim">Claim it to your exchange account</h2>
+        <h2 id="claim">{t.claimTitle}</h2>
         {devnet ? (
-          <p className="notice small">This is the test network. Paste any Solana devnet wallet address; no real money moves.</p>
+          <p className="notice small">{t.testnet}</p>
         ) : null}
         <ol className="steps">
-          <li>Open Indodax, go to Wallet, pick USDC and tap Deposit.</li>
+          <li>{t.step1}</li>
           <li>
-            Choose the <strong>Solana</strong> network. Other networks will lose the money.
+            {t.step2a}
+            <strong>Solana</strong>
+            {t.step2b}
           </li>
-          <li>Copy the deposit address and paste it below.</li>
+          <li>{t.step3}</li>
         </ol>
         <div>
-          <label htmlFor="dest">Your USDC deposit address (Solana)</label>
+          <label htmlFor="dest">{t.destLabel}</label>
           <input
             id="dest"
             autoComplete="off"
@@ -206,28 +224,24 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
               setResolved(null);
             }}
             onBlur={() => dest && check()}
-            placeholder="Paste address"
+            placeholder={t.paste}
           />
         </div>
         {resolved ? (
           <p className="notice ok small">
-            {resolved.kind === "tokenAccount"
-              ? "This is a USDC deposit account. The USDC will go straight into it."
-              : resolved.tokenAccountExists
-                ? "This wallet already has a USDC account. The USDC will go into it."
-                : "This wallet has no USDC account yet. The link pays to create one, so it still costs you nothing."}
+            {resolved.kind === "tokenAccount" ? t.isTokenAccount : resolved.tokenAccountExists ? t.hasAccount : t.noAccount}
           </p>
         ) : null}
         <label className="row small" style={{ fontWeight: 500 }}>
-          <input type="checkbox" style={{ width: "auto" }} checked={networkOk} onChange={(e) => setNetworkOk(e.target.checked)} />I copied the
-          address from the Solana network option.
+          <input type="checkbox" style={{ width: "auto" }} checked={networkOk} onChange={(e) => setNetworkOk(e.target.checked)} />
+          {t.copied}
         </label>
         <button className="btn wide" disabled={!resolved || !networkOk || busy} onClick={claim}>
-          {busy ? "Claiming…" : `Claim ${amount.toFixed(2)} USDC`}
+          {busy ? t.claiming : t.claim(amount.toFixed(2))}
         </button>
         {!resolved && dest ? (
           <button className="linkish small" onClick={check}>
-            Check address
+            {t.check}
           </button>
         ) : null}
         {err ? (
@@ -235,15 +249,15 @@ function Claim({ signer }: { signer: KeyPairSigner }) {
             {err}
           </p>
         ) : null}
-        <p className="small muted">You don&apos;t need a crypto wallet or SOL. The link pays its own network fee.</p>
+        <p className="small muted">{t.noWallet}</p>
       </section>
       {q ? <Provenance sources={q.sources} /> : null}
     </div>
   );
 }
 
-function RateChange({ now, then }: { now: number; then: number }) {
+function RateChange({ now, then, t }: { now: number; then: number; t: ClaimText }) {
   const pct = ((now - then) / then) * 100;
-  if (Math.abs(pct) < 0.05) return <>, about the same as when it was sent.</>;
-  return <>, {pct > 0 ? "up" : "down"} {Math.abs(pct).toFixed(1)}% since it was sent.</>;
+  if (Math.abs(pct) < 0.05) return <>{t.same}</>;
+  return <>{t.moved(pct > 0, Math.abs(pct).toFixed(1))}</>;
 }

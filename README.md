@@ -5,7 +5,7 @@
 Landed is a remittance app built for the [Long Tail: Consumer Apps with CoinGecko Data](https://superteam.fun/earn/hackathon/long-tail)
 hackathon (1–15 Dec 2026).
 
-**Live (devnet, test money only):** https://landed.adoranto737.workers.dev
+**Live (devnet, test money only):** https://landed.adoranto737.workers.dev · **Judging? Start with [JUDGES.md](JUDGES.md)**, a five-minute walkthrough.
 
 ![Landed home page: brush wordmark over a black-and-white street on a slow shutter](docs/screenshots/hero.png)
 
@@ -30,10 +30,10 @@ network fee.
 |---|---|
 | **Usefulness:** a real problem for a specific user | A worker abroad sends about $200 home a month and never knows what arrives. Try the live quote on the home page: type 25, pick a country. |
 | **CoinGecko data at work** | Every number on screen is CoinGecko data: exchange order-book tickers, trust scores, 90-day history, the dollar peg, token safety, fiat rates. See [How CoinGecko API is used](#how-coingecko-api-is-used); every figure has a "Where these numbers come from" panel with the endpoint and time. |
-| **Execution:** works end to end, runs from the README | [Run it locally](#run-it-locally), then `pnpm test` (40 unit and on-chain tests) and `pnpm test:e2e` (5 flows through the real UI against a local Solana validator). `node scripts/check-ui.mjs` drives every page at four screen sizes. |
+| **Execution:** works end to end, runs from the README | [Run it locally](#run-it-locally), then `pnpm test` (40 unit and on-chain tests) and `pnpm test:e2e` (6 flows through the real UI against a local Solana validator). `node scripts/check-ui.mjs` drives every page at four screen sizes. |
 | **Solana integration** | Wallet Standard wallets, three kinds of transaction (fund a link, claim or cancel it, pay a request), an on-chain memo that records the quote, a Jupiter swap, and a **Solana Action (Blink)** for paying a request. See [How Solana is used](#how-solana-is-used). |
 | **Design and demo** | One look across the site, drawn in code ([Design](#design)). Works with reduced motion, the keyboard and JavaScript off. |
-| **Could someone new to crypto use it without help?** | The person receiving needs no wallet, no SOL and no app. They see their own currency first, and every step says what to do next. |
+| **Could someone new to crypto use it without help?** | The person receiving needs no wallet, no SOL and no app. They see their own currency first, the claim page speaks Indonesian on an Indonesian phone, and every step says what to do next. |
 
 ## The problem
 
@@ -72,6 +72,10 @@ on which network, and at what rate. Landed answers those three questions before 
   their exchange deposit address once, and gets a link. Whoever opens it sees what they will get today and pays in
   **one transaction, straight to that address**. No link to claim, nothing to cancel. The request holds no money and no
   secret.
+- **The request page watches for the money.** While it is open it checks the deposit address and says when the
+  payment arrives.
+- **The claim page speaks Indonesian.** It is the one page a person with no crypto background lands on from a chat
+  message, so it switches to Bahasa Indonesia when their phone is set to it, with a switch at the top.
 - **Every request is a Solana Blink.** The same request is served as a Solana Action, so it can be paid from a wallet
   or anywhere Blinks unfurl. Its description carries the live CoinGecko value ("about Rp 490.521 at Indodax today").
 - **Pay with any token.** Senders who hold SOL, USDT, JUP, BONK, WIF, PYTH or any other Solana token can pay with it.
@@ -198,9 +202,14 @@ Landed runs on Cloudflare Workers through the [OpenNext adapter](https://opennex
 ```bash
 npx wrangler login
 npx wrangler secret put COINGECKO_API_KEY          # server-only
+npx wrangler secret put SOLANA_RPC_URL             # server-only RPC for the Blink endpoint (see below)
 # NEXT_PUBLIC_* values are baked into the browser bundle at build time:
 NEXT_PUBLIC_SOLANA_NETWORK=devnet NEXT_PUBLIC_SOLANA_RPC_URL=<devnet RPC> pnpm cf:deploy
 ```
+
+The Blink endpoint builds its transaction on the server, and public Solana RPCs refuse requests from cloud hosts (403).
+So production needs `SOLANA_RPC_URL`: an RPC for the same network that accepts server calls, for example a Helius URL.
+It is a secret and never reaches the browser. Without it the pages still work; only paying from a Blink client fails.
 
 `wrangler.jsonc` holds the public settings (`NEXT_PUBLIC_SOLANA_NETWORK`, `COINGECKO_API_PLAN`). `pnpm cf:preview` runs
 the built Worker locally in workerd. The app refuses to pair a devnet build with a mainnet RPC URL, or the reverse.
@@ -219,6 +228,7 @@ The end-to-end suite starts a local validator with a USDC mint. It drives the re
 - prove that dust sent to a link can't redirect the refund;
 - cancel a link from "My links".
 - pay a request through the Solana Action and read the receipt back from the chain;
+- open a claim link on an Indonesian phone and switch it back to English;
 - turn a rupiah amount into a request link and open it as a payer.
 
 `node scripts/check-ui.mjs [url]` is a separate front-end check: every page at four screen sizes (no errors, no
@@ -237,6 +247,8 @@ CI runs both suites on every push.
   validator. It has not been opened in a Blink client (dial.to or a wallet) yet.
 - A request link is not secret and is not tied to a person: anyone who has it can pay it, and the payer should check
   the address with the person who asked. A paid request cannot be undone.
+- Only the claim page is translated. The rest of the site, and error messages that come from the Solana library or
+  an exchange warning, are in English.
 - Rate alerts are checked only while a Landed page is open. Background alerts need a delivery channel (Telegram bot or
   web push), which is not set up.
 - "My links" is stored in the sender's browser. On an iPhone, the home-screen app and Safari keep separate lists. Clearing site data loses the ability to cancel from that device. The

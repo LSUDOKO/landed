@@ -11,6 +11,7 @@ import { getCorridor } from "@/lib/corridors";
 import { usdcForTarget } from "@/lib/domain/quote";
 import { formatFiat, toBaseUnits } from "@/lib/domain/money";
 import { getRpc, resolveDestination } from "@/lib/solana/chain";
+import { ata } from "@/lib/solana/claimLink";
 import { getNetwork, getStable } from "@/lib/solana/config";
 
 /**
@@ -39,6 +40,19 @@ export default function RequestFlow() {
   const addr = dest.trim();
   const { data: resolved, error: destErr, isLoading: checking } = useSWR(isAddress(addr) ? ["dest", addr] : null, () => resolveDestination(getRpc(), addr, stable.mint), { revalidateOnFocus: false, shouldRetryOnError: false });
   const addrProblem = addr && !isAddress(addr) ? "That doesn't look like a Solana address. Copy it again from your exchange's deposit page." : destErr ? (destErr as Error).message : null;
+
+  // Watch the deposit address while this page is open, so the person asking sees the money arrive.
+  const [seen, setSeen] = useState<{ addr: string; first: bigint } | null>(null);
+  const { data: balance } = useSWR(
+    resolved && !addrProblem ? ["destbal", addr] : null,
+    async () => {
+      const account = resolved!.kind === "tokenAccount" ? resolved!.tokenAccount : await ata(resolved!.owner, stable.mint);
+      const r = await getRpc().getTokenAccountBalance(account, { commitment: "confirmed" }).send().catch(() => null);
+      return r ? BigInt(r.value.amount) : 0n;
+    },
+    { refreshInterval: 8_000, onSuccess: (v) => setSeen((s) => (s?.addr === addr ? s : { addr, first: v })) },
+  );
+  const arrived = seen?.addr === addr && balance !== undefined && balance > seen.first ? Number(balance - seen.first) / 1e6 : 0;
 
   const ready = !!usdc && usdc >= 0.01 && usdc <= 100_000 && !!resolved && !addrProblem;
   const query = `to=${addr}&usdc=${usdc?.toFixed(2)}&fiat=${fiat}${name.trim() ? `&n=${encodeURIComponent(name.trim())}` : ""}`;
@@ -105,6 +119,16 @@ export default function RequestFlow() {
                     </button>
                   </div>
                 </div>
+                {arrived > 0 ? (
+                  <p className="notice ok" role="status">
+                    <strong>{arrived.toFixed(2)} USDC arrived</strong> at your address while this page was open{local && route ? `: about ${fmt(arrived * route.rate)} at today's rate` : ""}.
+                  </p>
+                ) : (
+                  <p className="small muted" role="status">
+                    <span className="live-dot" aria-hidden="true" />
+                    Watching your address. Keep this page open and it will say when the money arrives.
+                  </p>
+                )}
                 <p className="small muted">
                   The link holds no money and no secret: it only says where to pay and how much. It can also be opened as a{" "}
                   <a href={blinkUrl} target="_blank" rel="noreferrer">

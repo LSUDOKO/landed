@@ -102,6 +102,12 @@ test("a request is paid through the Solana Action: metadata carries the live val
   expect(action.title).toBe("Mum asked for 1.50 USDC");
   expect(action.description).toMatch(/about Rp\s?[\d.]+ at \w+ \(live CoinGecko data\)/);
 
+  // The person asking keeps their request page open: it should notice the money arrive.
+  await page.goto("/request");
+  await page.getByLabel("Amount you need (IDR)").fill("27.000");
+  await page.getByLabel("Your USDC deposit address (Solana)").fill(recipient);
+  await expect(page.getByText(/Watching your address/)).toBeVisible({ timeout: 30_000 });
+
   // What a wallet does with a Blink: post its account, sign what comes back, send it.
   const built = await request.post(action.links.actions[0].href, { data: { account: from.address } });
   expect(built.ok()).toBe(true);
@@ -118,6 +124,8 @@ test("a request is paid through the Solana Action: metadata carries the live val
   expect(await usdcOf(recipient)).toBe(1_500_000n);
   expect(await usdcOf(from.address)).toBe(before - 1_500_000n);
   expect(await solOf(recipient)).toBe(0n);
+
+  await expect(page.getByText(/1\.50 USDC arrived/)).toBeVisible({ timeout: 30_000 });
 
   // The quote went on-chain with it, so the receipt page can read it back.
   await page.goto(`/r/${sig}?fiat=IDR`);
@@ -147,4 +155,18 @@ test("the request page turns a rupiah amount into a pay link, and the pay page s
   await expect(page.getByRole("heading", { name: "Pay a request" })).toBeVisible();
   await expect(page.locator(".note-panel .figure")).toHaveText(/Rp\s?5\d\d\.\d{3}/, { timeout: 30_000 });
   await expect(page.getByText(recipient)).toBeVisible();
+});
+
+test("the claim page speaks Indonesian on an Indonesian phone, and can be switched", async ({ browser }) => {
+  const from = await sender();
+  const { secret } = await fundLink(from, 2_500_000n);
+  const ctx = await browser.newContext({ locale: "id-ID" });
+  const page = await ctx.newPage();
+  await page.goto(`/c#k=${secret}`);
+  await expect(page.getByText(/Seseorang mengirimi Anda 2[.,]50 USDC/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel("Alamat deposit USDC Anda (Solana)")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Klaim 2\.50 USDC$/ })).toBeVisible();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByText(/Someone sent you 2\.50 USDC/)).toBeVisible();
+  await ctx.close();
 });

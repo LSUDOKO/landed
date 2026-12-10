@@ -16,14 +16,14 @@ import {
 } from "@solana/kit";
 import { TOKEN_PROGRAM_ADDRESS, getTokenDecoder } from "@solana-program/token";
 import { ata, type Destination, type RentInfo } from "./claimLink";
-import { getRpcUrl } from "./config";
+import { getRpcUrl, getServerRpcUrl } from "./config";
 import { parseMemo, type MemoQuote } from "@/lib/domain/memo";
 
 export type Rpc = ReturnType<typeof createSolanaRpc>;
 
 let rpcSingleton: Rpc | null = null;
 export function getRpc(): Rpc {
-  return (rpcSingleton ??= createSolanaRpc(getRpcUrl()));
+  return (rpcSingleton ??= createSolanaRpc(typeof window === "undefined" ? getServerRpcUrl() : getRpcUrl()));
 }
 
 export async function fetchRent(rpc: Rpc): Promise<RentInfo> {

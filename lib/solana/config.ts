@@ -41,6 +41,17 @@ export function getRpcUrl(network: Network = getNetwork()): string {
   return custom && !custom.includes(other) ? custom : fallback;
 }
 
+/**
+ * RPC for code that runs on the server (the Solana Action builds transactions there). Public cluster RPCs refuse
+ * requests from cloud hosts, so the server can be given its own endpoint in SOLANA_RPC_URL (a secret: it is never
+ * sent to the browser). Same guard as above: an endpoint for the other network is ignored.
+ */
+export function getServerRpcUrl(network: Network = getNetwork()): string {
+  const own = process.env.SOLANA_RPC_URL;
+  const other = network === "mainnet" ? "devnet" : "mainnet";
+  return own && !own.includes(other) ? own : getRpcUrl(network);
+}
+
 export function walletChain(network: Network = getNetwork()) {
   return network === "mainnet" ? ("solana:mainnet" as const) : ("solana:devnet" as const);
 }

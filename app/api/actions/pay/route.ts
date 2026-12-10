@@ -110,7 +110,10 @@ export async function POST(req: Request) {
       message: route ? `Sent ${p.usdc} USDC: about ${formatFiat(route.net, p.fiat, corridor.locale)} at ${route.venueName} today.` : `Sent ${p.usdc} USDC.`,
     });
   } catch (e) {
-    return actionError(e instanceof Error ? e.message : "Could not build the payment.");
+    const msg = e instanceof Error ? e.message : "";
+    // The RPC library's own errors are codes, not sentences: say what to do instead.
+    if (!msg || msg.startsWith("Solana error")) return actionError("Landed could not reach Solana just now. Open the request link in a browser and pay from there.", 502);
+    return actionError(msg);
   }
 }
 
