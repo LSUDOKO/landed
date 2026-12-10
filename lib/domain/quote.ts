@@ -133,3 +133,12 @@ export function buildQuote(args: {
     spreadAcrossVenues: routes.length > 1 ? routes[0].gross - routes[routes.length - 1].gross : null,
   };
 }
+
+/**
+ * Dollars to send so the recipient ends up with `target` in local money on this route, after the bank-withdrawal
+ * fee when it is known. Rounded up to the cent, so they never land short.
+ */
+export function usdcForTarget(target: number, route: Pick<Route, "rate" | "withdrawalFee">): number | null {
+  if (!(target > 0) || !(route.rate > 0) || !Number.isFinite(target)) return null;
+  return Math.ceil(((target + (route.withdrawalFee ?? 0)) / route.rate) * 100 - 1e-9) / 100;
+}

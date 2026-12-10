@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Send a link · Landed" };
 
 export default function SendPage() {
   return (
-    <PageShell>
+    <PageShell wide>
       <SendFlowClient />
     </PageShell>
   );

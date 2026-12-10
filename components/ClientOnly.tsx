@@ -7,3 +7,5 @@ export const ClaimFlowClient = dynamic(() => import("./ClaimFlow"), { ssr: false
 export const HistoryClient = dynamic(() => import("./History"), { ssr: false, loading });
 export const ReceiptClient = dynamic(() => import("./Receipt"), { ssr: false, loading });
 export const AlertWatcherClient = dynamic(() => import("./AlertWatcher"), { ssr: false });
+export const RequestFlowClient = dynamic(() => import("./RequestFlow"), { ssr: false, loading });
+export const PayFlowClient = dynamic(() => import("./PayFlow"), { ssr: false, loading });

@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/#rates", label: "Live rates" },
   { href: "/#how", label: "How it works" },
   { href: "/send", label: "Send" },
+  { href: "/request", label: "Request" },
   { href: "/history", label: "My links" },
 ];
 

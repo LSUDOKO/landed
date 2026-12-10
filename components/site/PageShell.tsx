@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** The frame every app page sits in: the night-street plate, dimmed, and the two brush ribbons in the corners. */
-export function PageShell({ children }: { children: ReactNode }) {
+export function PageShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <>
       <div className="page-art" aria-hidden="true">
@@ -10,7 +10,7 @@ export function PageShell({ children }: { children: ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static art */}
         <img className="rb" src="/art/ribbon-b.webp" alt="" width={740} height={720} />
       </div>
-      <div className="page">{children}</div>
+      <div className={wide ? "page wide" : "page"}>{children}</div>
     </>
   );
 }

@@ -3,6 +3,8 @@ import { MotionConfig, motion, useReducedMotion, useScroll, useSpring, useTransf
 import { useId, useRef, type ReactNode } from "react";
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
+// Visitors who ask for less motion get the finished page at once: no waits, no fades.
+const NOW = { duration: 0 } as const;
 
 export function MotionRoot({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
@@ -10,8 +12,9 @@ export function MotionRoot({ children }: { children: ReactNode }) {
 
 /** Content that settles into place the first time it scrolls into view. */
 export function Reveal({ children, delay = 0, y = 26, className }: { children: ReactNode; delay?: number; y?: number; className?: string }) {
+  const still = useReducedMotion();
   return (
-    <motion.div className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-70px" }} transition={{ duration: 0.75, delay, ease: EASE }}>
+    <motion.div className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-70px" }} transition={still ? NOW : { duration: 0.75, delay, ease: EASE }}>
       {children}
     </motion.div>
   );
@@ -19,8 +22,9 @@ export function Reveal({ children, delay = 0, y = 26, className }: { children: R
 
 /** Same, but on mount: for the hero, where the order is the point. */
 export function Enter({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+  const still = useReducedMotion();
   return (
-    <motion.div className={className} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay, ease: EASE }}>
+    <motion.div className={className} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={still ? NOW : { duration: 0.8, delay, ease: EASE }}>
       {children}
     </motion.div>
   );
@@ -39,9 +43,9 @@ export function BrushDraw({ art, className, label, delay = 0, each = 1.5, gap = 
           {art.strokes.map((d, i) => (
             <motion.path
               key={i} d={d} fill="none" stroke="#fff" strokeWidth={art.width} strokeLinecap="round" strokeLinejoin="round"
-              initial={still ? false : { pathLength: 0, opacity: 0 }}
+              initial={{ pathLength: 0, opacity: 0 }}
               {...(inView ? { whileInView: shown, viewport: { once: true, margin: "-60px" } } : { animate: shown })}
-              transition={{ pathLength: { duration: each, delay: delay + i * gap, ease: "easeInOut" }, opacity: { duration: 0.01, delay: delay + i * gap } }}
+              transition={still ? NOW : { pathLength: { duration: each, delay: delay + i * gap, ease: "easeInOut" }, opacity: { duration: 0.01, delay: delay + i * gap } }}
             />
           ))}
         </mask>

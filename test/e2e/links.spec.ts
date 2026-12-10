@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { generateKeyPairSigner, lamports } from "@solana/kit";
+import { generateKeyPairSigner, getBase64EncodedWireTransaction, getBase64Encoder, getTransactionDecoder, lamports, signTransaction } from "@solana/kit";
 import { fundLink, rpc, sendSol, sender, solOf, usdcOf } from "./helpers";
 
 async function claimInUi(page: Page, secret: string, dest: string) {
@@ -85,4 +85,66 @@ test("sender cancels an unclaimed link from My links and gets the USDC back", as
 
   expect(await usdcOf(from.address)).toBe(before);
   expect(await solOf(link)).toBe(0n);
+});
+
+test("a request is paid through the Solana Action: metadata carries the live value, the transaction lands on-chain", async ({ page, request }) => {
+  const from = await sender();
+  const recipient = (await generateKeyPairSigner()).address;
+  const q = `to=${recipient}&usdc=1.50&fiat=IDR&n=Mum`;
+
+  const rules = await request.get("/actions.json");
+  expect(rules.headers()["access-control-allow-origin"]).toBe("*");
+  expect((await rules.json()).rules[0]).toEqual({ pathPattern: "/pay", apiPath: "/api/actions/pay" });
+
+  const meta = await request.get(`/api/actions/pay?${q}`);
+  expect(meta.headers()["x-blockchain-ids"]).toMatch(/^solana:/);
+  const action = await meta.json();
+  expect(action.title).toBe("Mum asked for 1.50 USDC");
+  expect(action.description).toMatch(/about Rp\s?[\d.]+ at \w+ \(live CoinGecko data\)/);
+
+  // What a wallet does with a Blink: post its account, sign what comes back, send it.
+  const built = await request.post(action.links.actions[0].href, { data: { account: from.address } });
+  expect(built.ok()).toBe(true);
+  const { transaction } = await built.json();
+  const signed = await signTransaction([from.keyPair], getTransactionDecoder().decode(getBase64Encoder().encode(transaction)));
+  const before = await usdcOf(from.address);
+  const sig = await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: "base64", preflightCommitment: "confirmed" }).send();
+  for (let i = 0; i < 100; i++) {
+    const st = await rpc.getSignatureStatuses([sig]).send();
+    if (st.value[0]?.err) throw new Error("payment failed on-chain");
+    if (st.value[0]?.confirmationStatus === "confirmed" || st.value[0]?.confirmationStatus === "finalized") break;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  expect(await usdcOf(recipient)).toBe(1_500_000n);
+  expect(await usdcOf(from.address)).toBe(before - 1_500_000n);
+  expect(await solOf(recipient)).toBe(0n);
+
+  // The quote went on-chain with it, so the receipt page can read it back.
+  await page.goto(`/r/${sig}?fiat=IDR`);
+  await expect(page.getByRole("heading", { name: "Receipt" })).toBeVisible({ timeout: 30_000 });
+
+  // Refusals a wallet would show to the person.
+  const self = await request.post(`/api/actions/pay?to=${from.address}&usdc=1&fiat=IDR`, { data: { account: from.address } });
+  expect(self.status()).toBe(400);
+  expect((await self.json()).message).toMatch(/your own wallet/);
+});
+
+test("the request page turns a rupiah amount into a pay link, and the pay page shows what they get", async ({ page }) => {
+  const recipient = (await generateKeyPairSigner()).address;
+  await page.goto("/request");
+  await page.getByLabel("Amount you need (IDR)").fill("500.000");
+  await page.getByLabel("Your USDC deposit address (Solana)").fill(recipient);
+  await expect(page.getByText(/This wallet has no USDC account yet/)).toBeVisible({ timeout: 30_000 });
+  const wa = page.getByRole("link", { name: "Share on WhatsApp" });
+  await expect(wa).toBeVisible({ timeout: 30_000 });
+  const payUrl = new URL(decodeURIComponent((await wa.getAttribute("href"))!).match(/http\S+\/pay\?\S+/)![0]);
+  expect(payUrl.searchParams.get("to")).toBe(recipient);
+  const usdc = Number(payUrl.searchParams.get("usdc"));
+  expect(usdc).toBeGreaterThan(20);
+  expect(usdc).toBeLessThan(40);
+
+  await page.goto(payUrl.pathname + payUrl.search);
+  await expect(page.getByRole("heading", { name: "Pay a request" })).toBeVisible();
+  await expect(page.locator(".note-panel .figure")).toHaveText(/Rp\s?5\d\d\.\d{3}/, { timeout: 30_000 });
+  await expect(page.getByText(recipient)).toBeVisible();
 });

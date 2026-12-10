@@ -13,12 +13,27 @@ hackathon (1–15 Dec 2026).
 |---|---|---|---|
 | ![Live quote](docs/screenshots/home.png) | ![Jupiter swap checked against CoinGecko](docs/screenshots/pay-with-token.png) | ![Rate alert](docs/screenshots/rate-alert.png) | ![Live claim value](docs/screenshots/claim-live.png) |
 
+| The send page | Paying a request |
+|---|---|
+| ![Send page: three steps and a live breakdown](docs/screenshots/send.png) | ![Pay page: what they will get, then one transaction](docs/screenshots/pay.png) |
+
 ![What you get: six brush-drawn feature cards](docs/screenshots/features.png)
 
 You send USDC on Solana as a claim link. Before you send, Landed shows how many rupiah your family will get. The figure
 comes from live CoinGecko market data for every exchange in their country. The person you send it to opens the link on any
 phone. They need no wallet and no SOL. They paste their exchange's USDC deposit address and claim. The link pays its own
 network fee.
+
+## For judges: where each criterion shows up
+
+| What the track asks | Where to look |
+|---|---|
+| **Usefulness:** a real problem for a specific user | A worker abroad sends about $200 home a month and never knows what arrives. Try the live quote on the home page: type 25, pick a country. |
+| **CoinGecko data at work** | Every number on screen is CoinGecko data: exchange order-book tickers, trust scores, 90-day history, the dollar peg, token safety, fiat rates. See [How CoinGecko API is used](#how-coingecko-api-is-used); every figure has a "Where these numbers come from" panel with the endpoint and time. |
+| **Execution:** works end to end, runs from the README | [Run it locally](#run-it-locally), then `pnpm test` (40 unit and on-chain tests) and `pnpm test:e2e` (5 flows through the real UI against a local Solana validator). `node scripts/check-ui.mjs` drives every page at four screen sizes. |
+| **Solana integration** | Wallet Standard wallets, three kinds of transaction (fund a link, claim or cancel it, pay a request), an on-chain memo that records the quote, a Jupiter swap, and a **Solana Action (Blink)** for paying a request. See [How Solana is used](#how-solana-is-used). |
+| **Design and demo** | One look across the site, drawn in code ([Design](#design)). Works with reduced motion, the keyboard and JavaScript off. |
+| **Could someone new to crypto use it without help?** | The person receiving needs no wallet, no SOL and no app. They see their own currency first, and every step says what to do next. |
 
 ## The problem
 
@@ -51,6 +66,14 @@ on which network, and at what rate. Landed answers those three questions before 
   - a memo recording the quoted rate, venue, amount and time.
 
   The secret is in the link's `#fragment`, which browsers never send to a server.
+- **"They get exactly."** Instead of typing dollars, the sender types what should arrive ("500.000 rupiah"). Landed
+  works out the dollars from the live rate and the exchange's bank fee, rounded up so the recipient is never short.
+- **Ask for money (requests).** The other direction: the person at home says what they need in their own money, pastes
+  their exchange deposit address once, and gets a link. Whoever opens it sees what they will get today and pays in
+  **one transaction, straight to that address**. No link to claim, nothing to cancel. The request holds no money and no
+  secret.
+- **Every request is a Solana Blink.** The same request is served as a Solana Action, so it can be paid from a wallet
+  or anywhere Blinks unfurl. Its description carries the live CoinGecko value ("about Rp 490.521 at Indodax today").
 - **Pay with any token.** Senders who hold SOL, USDT, JUP, BONK, WIF, PYTH or any other Solana token can pay with it.
   Jupiter quotes a swap that delivers exactly the USDC needed. Before the wallet opens, Landed shows:
   - how much of the token it takes, and the most it can take with 0.5% slippage;
@@ -105,6 +128,8 @@ back to stale data if CoinGecko is down. Every response carries a provenance rec
 | Paying with another token: name, decimals, on-chain price | `/onchain/networks/solana/tokens/{mint}` |
 | Paying with another token: the swap's markup over market price | `/simple/price` (the token's CoinGecko id) |
 | Token safety: honeypot, mint/freeze authority, score, holder spread | `/onchain/networks/solana/tokens/{mint}/info` |
+| "They get exactly" and requests: dollars needed for a local amount | `/coins/{id}/tickers` (rate) and the exchange's published bank fee |
+| The value shown inside a Blink ("about Rp 490.521 at Indodax today") | `/coins/{id}/tickers`, `/simple/price` |
 
 Exchange rates are always live mainnet market data, including in devnet mode.
 
@@ -120,6 +145,13 @@ Exchange rates are always live mainnet market data, including in devnet mode.
   USDC) builds the swap. Landed simulates it, the wallet signs it, and Landed waits for confirmation within Jupiter's
   `lastValidBlockHeight` before asking the wallet to fund the link. If funding fails after the swap, the sender keeps
   the USDC and can retry.
+- **Pay a request:** one v0 transaction from the payer's wallet: create the recipient's USDC account if they have never
+  held USDC (the payer covers that rent), `transferChecked` the USDC, and the same quote memo. It pays a wallet or an
+  exchange's token account, whichever the recipient pasted, and refuses to pay the payer's own wallet.
+- **Solana Action (Blink):** `GET /api/actions/pay` describes a request; `POST` returns the unsigned transfer for the
+  payer's wallet to sign. `/actions.json` maps `/pay` links to it. The server only builds the transaction: it never
+  holds a key. The end-to-end suite does what a Blink client does: posts an account, signs what comes back, sends it to
+  the local validator and checks the balances.
 - **Claim / cancel:** one transaction, signed by the link key in the browser, built without compute-budget instructions so
   the fee is exactly 5,000 lamports. It contains:
   - create the destination's USDC account if needed (the link pays);
@@ -177,7 +209,7 @@ the built Worker locally in workerd. The app refuses to pair a devnet build with
 
 ```bash
 pnpm typecheck && pnpm lint
-pnpm test       # unit tests: quote maths, memo, alerts, swap markup, token safety, SOL budget
+pnpm test       # unit and LiteSVM tests: quote maths, target amounts, memo, alerts, swap markup, token safety, link and pay transactions
 pnpm test:e2e   # Playwright against a real solana-test-validator (needs the Solana CLI)
 ```
 
@@ -186,6 +218,12 @@ The end-to-end suite starts a local validator with a USDC mint. It drives the re
 - claim a link into a wallet that has no token account;
 - prove that dust sent to a link can't redirect the refund;
 - cancel a link from "My links".
+- pay a request through the Solana Action and read the receipt back from the chain;
+- turn a rupiah amount into a request link and open it as a payer.
+
+`node scripts/check-ui.mjs [url]` is a separate front-end check: every page at four screen sizes (no errors, no
+sideways scroll, no missing images, nothing left invisible), the navigation, the live quote, the phone menu, reduced
+motion, the keyboard and JavaScript off.
 
 CI runs both suites on every push.
 
@@ -195,6 +233,10 @@ CI runs both suites on every push.
 - A claim link works like cash: anyone with the link can claim it. Share it only with the recipient.
 - Swaps run on mainnet only. They were verified by simulating real mainnet swaps (JUP and SOL into USDC) for wallets
   that hold those tokens; no swap has been executed by these tests.
+- The Blink endpoint follows the Solana Actions spec and is tested by signing and sending its transaction on a local
+  validator. It has not been opened in a Blink client (dial.to or a wallet) yet.
+- A request link is not secret and is not tied to a person: anyone who has it can pay it, and the payer should check
+  the address with the person who asked. A paid request cannot be undone.
 - Rate alerts are checked only while a Landed page is open. Background alerts need a delivery channel (Telegram bot or
   web push), which is not set up.
 - "My links" is stored in the sender's browser. On an iPhone, the home-screen app and Safari keep separate lists. Clearing site data loses the ability to cancel from that device. The

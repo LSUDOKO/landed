@@ -15,6 +15,7 @@ import {
 } from "@solana/kit";
 import { AccountState, TOKEN_PROGRAM_ADDRESS, getMintEncoder, getTokenDecoder, getTokenEncoder } from "@solana-program/token";
 import { SPL_MEMO_PROGRAM, BASE_FEE, linkSolLamports, type RentInfo, ata, buildFundLinkInstructions, buildSweepInstructions } from "@/lib/solana/claimLink";
+import { buildPayInstructions } from "@/lib/solana/pay";
 import { encodeMemo } from "@/lib/domain/memo";
 import { newLinkSeed, signerFromSeed, seedToFragment, fragmentToSeed } from "@/lib/solana/secret";
 
@@ -217,5 +218,37 @@ describe("claim link on LiteSVM", () => {
     const b = await signerFromSeed(fragmentToSeed(seedToFragment(seed)));
     expect(a.address).toBe(b.address);
     expect(() => fragmentToSeed("abc")).toThrow();
+  });
+});
+
+describe("paying a request directly on LiteSVM", () => {
+  it("to a wallet that never held USDC: the account is created, the payer covers its rent, the recipient needs no SOL", async () => {
+    const { svm, mint, sender } = await setup();
+    const rent = rentOf(svm);
+    const recipient = (await generateKeyPairSigner()).address;
+    const solBefore = lamportsOf(svm, sender.address);
+    await send(svm, sender, await buildPayInstructions({ payer: sender, destination: { kind: "owner", owner: recipient, tokenAccountExists: false }, mint, decimals: DECIMALS, amount: 27_650_000n, memo }));
+    expect(tokenBalance(svm, await ata(recipient, mint))).toBe(27_650_000n);
+    expect(tokenBalance(svm, await ata(sender.address, mint))).toBe(100_000_000n - 27_650_000n);
+    expect(lamportsOf(svm, recipient)).toBe(0n);
+    expect(solBefore - lamportsOf(svm, sender.address)).toBe(rent.tokenAccount + BASE_FEE);
+  });
+
+  it("into an exchange's existing deposit account: only the network fee is spent", async () => {
+    const { svm, mint, sender } = await setup();
+    const exchange = (await generateKeyPairSigner()).address;
+    await giveTokens(svm, exchange, mint, 5_000_000n);
+    const deposit = await ata(exchange, mint);
+    const solBefore = lamportsOf(svm, sender.address);
+    await send(svm, sender, await buildPayInstructions({ payer: sender, destination: { kind: "tokenAccount", tokenAccount: deposit }, mint, decimals: DECIMALS, amount: 10_000_000n }));
+    expect(tokenBalance(svm, deposit)).toBe(15_000_000n);
+    expect(solBefore - lamportsOf(svm, sender.address)).toBe(BASE_FEE);
+  });
+
+  it("refuses to pay yourself, and refuses a zero amount", async () => {
+    const { mint, sender } = await setup();
+    await expect(buildPayInstructions({ payer: sender, destination: { kind: "owner", owner: sender.address, tokenAccountExists: true }, mint, decimals: DECIMALS, amount: 1n })).rejects.toThrow(/your own wallet/);
+    await expect(buildPayInstructions({ payer: sender, destination: { kind: "tokenAccount", tokenAccount: await ata(sender.address, mint) }, mint, decimals: DECIMALS, amount: 1n })).rejects.toThrow(/your own USDC account/);
+    await expect(buildPayInstructions({ payer: sender, destination: { kind: "owner", owner: (await generateKeyPairSigner()).address, tokenAccountExists: true }, mint, decimals: DECIMALS, amount: 0n })).rejects.toThrow(/greater than zero/);
   });
 });

@@ -27,6 +27,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   const network = getNetwork();
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${brush.variable}`}>
+      <head>
+        {/* Without JavaScript nothing can animate in, so show everything in its finished state. */}
+        <noscript>
+          <style>{`main [style*="opacity"]{opacity:1!important;transform:none!important}main img[style*="clip-path"]{clip-path:none!important}mask path{opacity:1!important;stroke-dasharray:none!important}`}</style>
+        </noscript>
+      </head>
       <body>
         <a className="skip" href="#main">
           Skip to content
@@ -54,6 +60,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <ul>
                   <li>
                     <Link href="/send">Send money</Link>
+                  </li>
+                  <li>
+                    <Link href="/request">Ask for money</Link>
                   </li>
                   <li>
                     <Link href="/history">My links</Link>

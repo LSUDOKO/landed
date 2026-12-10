@@ -3,7 +3,7 @@ import tickers from "../fixtures/tickers-usd-coin-idr-venues.json";
 import usdtTickers from "../fixtures/tickers-tether-idr-venues.json";
 import simple from "../fixtures/simple-price.json";
 import chart from "../fixtures/market-chart-usdc-idr-90d.json";
-import { buildQuote } from "@/lib/domain/quote";
+import { buildQuote, usdcForTarget } from "@/lib/domain/quote";
 import { rateVerdict } from "@/lib/domain/percentile";
 import { pegCheck } from "@/lib/domain/peg";
 import { encodeMemo, parseMemo } from "@/lib/domain/memo";
@@ -165,5 +165,24 @@ describe("memo in program logs", () => {
     const m = parseMemo('Program log: Memo (len 52): "landed:1|IDR|18400|indodax|USDC|2500000|1765280000"');
     expect(m?.rate).toBe(18400);
     expect(m?.amount).toBe(2_500_000n);
+  });
+});
+
+describe("they-get-exactly: dollars for a local target", () => {
+  const route = { rate: 18_449, withdrawalFee: 10_000 };
+  it("covers the target and the bank fee, rounded up to the cent", () => {
+    const usdc = usdcForTarget(500_000, route)!;
+    expect(usdc).toBe(27.65);
+    expect(usdc * route.rate - route.withdrawalFee).toBeGreaterThanOrEqual(500_000);
+    // one cent less would leave them short
+    expect((usdc - 0.01) * route.rate - route.withdrawalFee).toBeLessThan(500_000);
+  });
+  it("does not add a cent when the division is already exact", () => {
+    expect(usdcForTarget(20_000, { rate: 20_000, withdrawalFee: null })).toBe(1);
+  });
+  it("returns null for nonsense instead of a number", () => {
+    expect(usdcForTarget(0, route)).toBeNull();
+    expect(usdcForTarget(NaN, route)).toBeNull();
+    expect(usdcForTarget(500_000, { rate: 0, withdrawalFee: null })).toBeNull();
   });
 });

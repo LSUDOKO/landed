@@ -120,6 +120,39 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="band" aria-labelledby="ways-h">
+        <div className="wrap">
+          <Reveal className="band-head">
+            <h2 id="ways-h">Two ways to move it.</h2>
+            <p>Whoever starts, the other person sees the amount in their own money before anything is sent.</p>
+          </Reveal>
+          <div className="ways">
+            <Reveal className="way glass">
+              <h3>You send a link</h3>
+              <ul>
+                <li>Type dollars, or type the rupiah they should get and Landed works out the dollars.</li>
+                <li>They claim it to their exchange with no wallet and no fees.</li>
+                <li>Unclaimed? Cancel it and the money comes back.</li>
+              </ul>
+              <Link className="btn" href="/send">
+                Send money
+              </Link>
+            </Reveal>
+            <Reveal delay={0.1} className="way glass">
+              <h3>They ask with a request</h3>
+              <ul>
+                <li>They say what they need in their own money and paste their deposit address once.</li>
+                <li>You open the request and pay in one transaction, straight to that address.</li>
+                <li>Every request is also a Solana Blink, so it can be paid from inside a wallet.</li>
+              </ul>
+              <Link className="btn secondary" href="/request">
+                Ask for money
+              </Link>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
       <section className="band" aria-labelledby="what-h">
         <div className="wrap">
           <Reveal className="band-head">

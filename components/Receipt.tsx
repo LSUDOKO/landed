@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import useSWR from "swr";
-import { address, signature as toSignature } from "@solana/kit";
+import { address, isSignature, signature as toSignature } from "@solana/kit";
 import { Guilloche } from "./Guilloche";
 import { Provenance } from "./Provenance";
 import { getRpc, readLink } from "@/lib/solana/chain";
@@ -18,6 +18,8 @@ export default function Receipt({ sig }: { sig: string }) {
   const [link] = useState(() => new URLSearchParams(window.location.search).get("link"));
 
   const { data: tx, error } = useSWR(["tx", sig], async () => {
+    // Checked here so a mistyped link gets a sentence, not the wallet library's error code.
+    if (!isSignature(sig)) throw new Error("This link doesn't point to a Solana transaction. Check that the whole link was copied.");
     const r = await getRpc().getTransaction(toSignature(sig), { maxSupportedTransactionVersion: 1, encoding: "json", commitment: "confirmed" }).send();
     if (!r) throw new Error("Transaction not found on this network.");
     const memoLine = r.meta?.logMessages?.find((m) => m.includes("landed:1")) ?? null;
