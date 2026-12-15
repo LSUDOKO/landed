@@ -2,6 +2,8 @@
 
 **Send dollars home as a link. See what lands before you send.**
 
+Sending money home costs **6.36% on average** ([World Bank](https://remittanceprices.worldbank.org/homepage)), mostly hidden in the exchange rate. Landed shows the exact amount your family gets, from live CoinGecko order books, then moves it as a Solana USDC link they claim with no wallet. Live check: a $200 quote to Indonesia came out at full market value after fees (see [the evidence](#the-case-for-landed-with-evidence)).
+
 Landed is a remittance app built for the [Long Tail: Consumer Apps with CoinGecko Data](https://superteam.fun/earn/hackathon/long-tail)
 hackathon (1–15 Dec 2026).
 
@@ -75,7 +77,17 @@ The worse part is that they don't know the number. The sender sees a fee. The re
 - spread 0.015%;
 - Solana network fee: 5,000 lamports per transaction (funding and claiming).
 
-On a $200 transfer that's **about 0.3% instead of 6.36%**, and the receiver saw the exact figure before the sender paid.
+**Live check, $200 to Indonesia** (15 Dec 2026, 20:20 UTC; run it yourself):
+`curl -s "https://landed.adoranto737.workers.dev/api/quote?fiat=IDR&amount=200"`
+
+| | Rupiah |
+|---|---|
+| CoinGecko market reference (`referenceRate` 18,397.39 × 200) | 3,679,478 |
+| Indodax net after its Rp 10.000 bank withdrawal fee | **3,680,000** |
+
+The family gets about the full market value, against a 6.36% average loss (about Rp 234,000 on $200) through
+traditional channels. The receiver saw the exact figure before the sender paid. Rates move, so re-running gives
+different figures.
 The exchange's withdrawal fee and its rate are the parts Landed cannot remove, so it shows them instead.
 
 ### 3. CoinGecko is the core, not a widget: proof in code
@@ -87,11 +99,11 @@ Remove CoinGecko and Landed has no product: the "what lands" number cannot be co
 | All endpoints, one typed client | 9 endpoints | [`lib/coingecko/api.ts`](lib/coingecko/api.ts) |
 | Landed amount per exchange: price, spread, 2% depth | `/coins/{id}/tickers?depth=true` | [`lib/coingecko/api.ts`](lib/coingecko/api.ts), [`lib/domain/quote.ts`](lib/domain/quote.ts) |
 | The quote endpoint that combines tickers, `/exchanges`, `/simple/price`, `/exchange_rates` and the on-chain price | 5 endpoints in one request | [`app/api/quote/route.ts`](app/api/quote/route.ts) |
-| "Good day to send?" 90-day percentile | `/coins/{id}/market_chart` | [`lib/domain/percentile.ts`](lib/domain/percentile.ts), [`app/api/history`](app/api/history) |
+| "Good day to send?" 90-day percentile | `/coins/{id}/market_chart` | [`lib/domain/percentile.ts`](lib/domain/percentile.ts), [`app/api/history/route.ts`](app/api/history/route.ts) |
 | Rate at claim time on the receipt | `/coins/{id}/market_chart/range` | [`app/api/rate-at/route.ts`](app/api/rate-at/route.ts) |
 | USDC peg warning on Solana | `/onchain/simple/networks/solana/token_price/{mint}` | [`lib/domain/peg.ts`](lib/domain/peg.ts) |
-| Pay with any token: on-chain price and swap markup | `/onchain/networks/solana/tokens/{mint}`, `/simple/price` | [`lib/domain/swap.ts`](lib/domain/swap.ts), [`app/api/swap-quote`](app/api/swap-quote) |
-| Token safety: honeypot, mint/freeze authority, holders | `/onchain/networks/solana/tokens/{mint}/info` | [`app/api/token-safety`](app/api/token-safety) |
+| Pay with any token: on-chain price and swap markup | `/onchain/networks/solana/tokens/{mint}`, `/simple/price` | [`lib/domain/swap.ts`](lib/domain/swap.ts), [`app/api/swap-quote/route.ts`](app/api/swap-quote/route.ts) |
+| Token safety: honeypot, mint/freeze authority, holders | `/onchain/networks/solana/tokens/{mint}/info` | [`app/api/swap-quote/route.ts`](app/api/swap-quote/route.ts) |
 | Rate alerts | `/coins/{id}/market_chart` | [`lib/domain/alerts.ts`](lib/domain/alerts.ts) |
 | Live value inside a Solana Blink | tickers + `/simple/price` | [`app/api/actions/pay/route.ts`](app/api/actions/pay/route.ts) |
 
@@ -110,7 +122,7 @@ Remove CoinGecko and Landed has no product: the "what lands" number cannot be co
 | Claim link: fund, claim and cancel transactions, SPL Memo with the quote | [`lib/solana/claimLink.ts`](lib/solana/claimLink.ts), [`lib/domain/memo.ts`](lib/domain/memo.ts) |
 | Pay a request (creates the recipient's USDC account if needed) | [`lib/solana/pay.ts`](lib/solana/pay.ts) |
 | Solana Action / Blink | [`app/api/actions/pay/route.ts`](app/api/actions/pay/route.ts), [`app/actions.json/route.ts`](app/actions.json/route.ts) |
-| Jupiter swap, simulated before signing | [`lib/jupiter.ts`](lib/jupiter.ts), [`app/api/swap-tx`](app/api/swap-tx) |
+| Jupiter swap, simulated before signing | [`lib/jupiter.ts`](lib/jupiter.ts), [`app/api/swap-tx/route.ts`](app/api/swap-tx/route.ts) |
 | Link key kept in the URL fragment, never sent to a server | [`lib/solana/secret.ts`](lib/solana/secret.ts) |
 
 ### 5. Execution: proof it works

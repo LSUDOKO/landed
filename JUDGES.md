@@ -70,3 +70,28 @@ back, sends it to the validator and checks both balances.
 See [Limits](README.md#limits) in the README. In short: swaps are simulated, not executed; the Blink has not been
 opened in a Blink client; rate alerts only run while a page is open; the recipient still needs an exchange account
 to turn dollars into local money.
+
+## Claim → code → check
+
+Every claim the README makes, where it lives in the code, and how to check it yourself. The `curl` lines need no key
+and no wallet. Checked 15 Dec 2026.
+
+| # | Claim | Code | Check | Status |
+|---|---|---|---|---|
+| 1 | The landed amount comes from live CoinGecko order books for every exchange in the country | `lib/coingecko/api.ts` `tickers()`, `lib/domain/quote.ts` `buildQuote()` | `curl -s "https://landed.adoranto737.workers.dev/api/quote?fiat=IDR&amount=200"` → `quote.routes[]` with `lastPrice`, `spreadPct`, `depthUsd`, `withdrawalFee`, `net` | Verified |
+| 2 | Exchanges are ranked with CoinGecko trust score | `lib/coingecko/api.ts` `exchangeDirectory()` | same call → `routes[].trustScore` | Verified |
+| 3 | Every number names its CoinGecko endpoint and fetch time | `lib/coingecko/client.ts` (provenance record) | same call → `sources[]` with `endpoint`, `params`, `fetchedAt`, `cacheAgeSeconds` | Verified |
+| 4 | USDC peg on Solana is checked | `lib/domain/peg.ts` `pegCheck()` | same call → `peg.onchainUsd`, `peg.deviationPct`, `peg.ok` | Verified |
+| 5 | "Good day to send?" uses 90 days of history | `lib/domain/percentile.ts`, `app/api/history/route.ts` | `curl -s "https://landed.adoranto737.workers.dev/api/history?fiat=IDR"` → `prices[]` | Verified |
+| 6 | CoinGecko client caches, merges duplicate requests, retries 429/5xx with `retry-after`, serves stale data | `lib/coingecko/client.ts` (`inflight`, `retry-after`, stale fallback) | `pnpm test` (`test/unit/coingecko-client.test.ts`) | Verified |
+| 7 | Paying with another token shows the Jupiter markup over CoinGecko and CoinGecko's on-chain safety data | `app/api/swap-quote/route.ts`, `lib/domain/swap.ts`, `lib/coingecko/api.ts` `onchainTokenInfo()` | `/send` → **Pay with** → SOL | Verified in UI; swaps run on mainnet only |
+| 8 | Funding is one transaction with a quote memo | `lib/solana/claimLink.ts`, `lib/domain/memo.ts` (`landed:1`) | `pnpm test:e2e` ("recipient claims a link into a fresh wallet…") | Verified on local validator |
+| 9 | The receiver claims with no wallet and no SOL; the link pays exactly 5,000 lamports | `lib/solana/claimLink.ts`, `lib/solana/secret.ts` | `pnpm test:e2e` ("recipient claims a link into a fresh wallet; the link pays every fee…") | Verified on local validator |
+| 10 | Unclaimed links can be cancelled and refunded to the original sender | `lib/solana/claimLink.ts` | `pnpm test:e2e` ("sender cancels an unclaimed link from My links…"; "dust sent to a link after funding cannot redirect the refund") | Verified on local validator |
+| 11 | Every request is a Solana Action (Blink) showing the live CoinGecko value | `app/api/actions/pay/route.ts`, `app/actions.json/route.ts` | `curl -s "https://landed.adoranto737.workers.dev/api/actions/pay?to=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM&usdc=27.65&fiat=IDR&n=Mum"` → `"type":"action"`, description "about Rp … at Indodax (live CoinGecko data)" | Verified |
+| 12 | The claim page speaks Indonesian | claim page | `pnpm test:e2e` ("the claim page speaks Indonesian on an Indonesian phone…") | Verified |
+| 13 | 40 unit and on-chain tests, 6 end-to-end flows, all in CI | `.github/workflows/ci.yml` | `pnpm test` → 40 passed; `pnpm test:e2e` → 6 flows | Verified 16 Dec 2026 (unit) |
+| 14 | Live on Solana devnet with mainnet market data | `lib/solana/config.ts` | open the site: the "Test network" badge | Verified |
+
+What is **not** claimed: no real users yet, devnet only (no real money moves), and swaps to USDC run on mainnet only.
+See [Limits](README.md#limits).
