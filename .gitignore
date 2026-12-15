@@ -13,3 +13,12 @@ playwright-report/
 .open-next/
 .wrangler/
 .dev.vars*
+# demo film: raw footage, renders and generated audio stay local
+film/raw/
+film/build/
+film/story/node_modules/
+film/story/out/
+film/vo/piper/
+film/vo/*.wav
+film/*.mp4
+film/story/

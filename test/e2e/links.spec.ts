@@ -160,12 +160,15 @@ test("the request page turns a rupiah amount into a pay link, and the pay page s
 test("the claim page speaks Indonesian on an Indonesian phone, and can be switched", async ({ browser }) => {
   const from = await sender();
   const { secret } = await fundLink(from, 2_500_000n);
-  const ctx = await browser.newContext({ locale: "id-ID" });
+  // E2E_VIDEO_DIR records this flow for the demo film; it has its own context, so the config's video setting misses it.
+  const film = process.env.E2E_VIDEO_DIR;
+  const ctx = await browser.newContext({ locale: "id-ID", ...(film ? { viewport: { width: 1280, height: 720 }, recordVideo: { dir: film, size: { width: 1280, height: 720 } } } : {}) });
   const page = await ctx.newPage();
   await page.goto(`/c#k=${secret}`);
   await expect(page.getByText(/Seseorang mengirimi Anda 2[.,]50 USDC/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByLabel("Alamat deposit USDC Anda (Solana)")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Klaim 2\.50 USDC$/ })).toBeVisible();
+  if (film) await page.waitForTimeout(6000);
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByText(/Someone sent you 2\.50 USDC/)).toBeVisible();
   await ctx.close();

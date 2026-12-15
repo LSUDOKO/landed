@@ -7,6 +7,11 @@ hackathon (1–15 Dec 2026).
 
 **Live (devnet, test money only):** https://landed.adoranto737.workers.dev · **Judging? Start with [JUDGES.md](JUDGES.md)**, a five-minute walkthrough.
 
+**Demo video (2 min 20 s):** _link added at submission_. It tells one story, Arif in Singapore sending money to his
+sister Dewi in Jakarta, and in between shows the real app on the live site: the CoinGecko quote, the exchange comparison,
+"they get exactly", the Indonesian claim page, requests and Blinks, paying with any token, rate alerts and where every
+number comes from. How it was made: [film/](#the-demo-film).
+
 ![Landed home page: brush wordmark over a black-and-white street on a slow shutter](docs/screenshots/hero.png)
 
 | Before you send | Pay with any token | Rate alerts | What the recipient sees |
@@ -264,6 +269,13 @@ Visitors who ask for reduced motion get the finished frame.
 All the pictures (the plate, the ribbons, the wordmark, the icon, the card drawings) are drawn in code, not generated:
 sources and how to redraw them are in [`art/`](art/README.md). `scripts/brand-assets.mjs` rebuilds the icons and the
 link-preview cards from them. Headings are set in Covered By Your Grace; partner logos are the owners' own marks.
+
+### The demo film
+
+The film is made from code and real footage, with nothing mocked. The drawn story (`film/story/src/canvas-core/story.ts`, an anidoodle project) is one canvas function
+per shot, in the site's own brush look, rendered frame by frame. The product shots are screen recordings of the live
+site (`film/record-live.mjs`) and of the e2e flows (`playwright.video.config.ts`). The narration is generated offline
+with Piper (`film/vo/tts.sh`), and `film/assemble.sh` cuts it all together with captions.
 
 ## Attribution
 

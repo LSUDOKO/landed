@@ -1,0 +1,12 @@
+01|This is Arif. He pours concrete in Singapore, and every month he sends money home to his sister Dewi, in Jakarta.
+02|But every month, the same question. How much will actually arrive? The fee is hidden inside the exchange rate, and nobody tells him until it is too late.
+03|So we built Landed. Send dollars home as a link, and see what lands before you send.
+04|Arif types twenty five dollars and picks Indonesia. Landed reads live CoinGecko order books for every exchange in the country, takes off half the spread and the bank withdrawal fee, and shows the rupiah that will actually land.
+05|Every exchange is compared, with its CoinGecko trust score and depth. Ninety days of history say whether today is a good day to send. And if USDC drifts off its peg on Solana, Landed warns him first.
+06|Or he can flip it around. They get exactly five hundred thousand rupiah. Landed works out the dollars from the live rate, rounded up, so Dewi is never short.
+07|He connects his wallet and signs one Solana transaction. It funds a claim link with the USDC, just enough SOL for fees, and a memo that records the quote. The secret lives in the link itself. He sends it on WhatsApp.
+08|Dewi has never used crypto. She opens the link, and it speaks Indonesian. She sees her money in rupiah, updated live. She pastes her Indodax deposit address, taps claim, and the link pays its own fee. It landed.
+09|It works the other way too. Dewi can ask for money in her own currency. Arif opens the request, sees what she gets today, and pays in one transaction. Her page notices the moment it arrives. Every request is also a Solana Blink.
+10|Arif can pay with any Solana token through Jupiter, checked against CoinGecko prices and on-chain safety data. He can set a rate alert, cancel any unclaimed link, and keep a receipt for every transfer.
+11|Every number on screen comes from the CoinGecko API, tickers, trust scores, market charts, exchange rates and on-chain token data, and each screen shows exactly where it came from.
+12|Landed. Built on Solana, powered by CoinGecko. Money home, with no surprises.

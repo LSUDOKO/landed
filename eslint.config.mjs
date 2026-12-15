@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     ".next-e2e/**",
     ".open-next/**",
     "art/**",
+    "film/**",
     ".wrangler/**",
     "test-results/**",
     "playwright-report/**",
