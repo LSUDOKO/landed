@@ -22,7 +22,7 @@ number comes from. How it was made: [film/](#the-demo-film).
 
 **Contents:** [Judging criteria & scorecard](#how-this-project-is-judged-and-where-every-point-is-proven) ·
 [Real problem & market gap](#1-a-real-problem-measured-the-cost-is-hidden-in-the-rate) ·
-[Architecture (rendered)](#architecture-rendered) · [CoinGecko deep integration](#how-coingecko-api-is-used) ·
+[Architecture (Mermaid)](#architecture-mermaid) · [CoinGecko deep integration](#how-coingecko-api-is-used) ·
 [Solana proof](#solana-proof-in-code) · [Execution proof](#execution-proof-it-runs) ·
 [Run it](#run-it-locally) · [Limits](#limits)
 
@@ -197,11 +197,59 @@ Remove CoinGecko and Landed has no product: the "what lands" number cannot be co
 - The demo film tells a real story (a worker in Singapore, his sister in Jakarta) around **real footage of the live site**,
   not mockups ([The demo film](#the-demo-film)).
 
-## Architecture (rendered)
+## Architecture (Mermaid)
 
-![System architecture: browser, server Worker, CoinGecko API, domain core, Solana kit, cluster](docs/architecture-system.png)
+System architecture — every number on screen is CoinGecko data; money moves only on Solana; no server ever holds a key:
 
-![Three flows, one live quote: send as link, pay a request, pay with any token](docs/architecture-flows.png)
+```mermaid
+flowchart LR
+    subgraph Browser["BROWSER (Next.js, public)"]
+        B1["Home quote · Send · Claim (ID/EN)<br/>Request · Pay page · Receipt"]
+        B2["Wallet Standard: Phantom / Solflare"]
+        B3["Link secret ONLY in URL #fragment"]
+    end
+    subgraph Server["SERVER (Cloudflare Worker)"]
+        S1["app/api/* — server-only"]
+        S2["CoinGecko key never reaches browser"]
+        S3["Provenance record on every response"]
+        S4["No custody: server builds, wallet signs"]
+    end
+    subgraph CG["COINGECKO API v3"]
+        C1["9 endpoints"]
+        C2["tickers depth · /exchanges<br/>/simple/price · /exchange_rates"]
+        C3["market_chart +range · onchain x3"]
+    end
+    Browser -->|"HTTPS"| Server
+    Server -->|"x-cg key (server-only)"| CG
+    Server --> Domain["DOMAIN CORE lib/domain/<br/>quote · percentile · peg · memo<br/>swap · alerts (pure, unit-tested)"]
+    Domain --> Solana["SOLANA @solana/kit v8<br/>claimLink fund/sweep/cancel<br/>pay · Blink Action · Jupiter ExactOut"]
+    Solana --> Cluster["SOLANA CLUSTER<br/>devnet demo · USDC mint<br/>SPL Memo landed:1|IDR|rate|...<br/>5,000 lamports / claim tx"]
+```
+
+Three flows, one live quote — computed once, shown everywhere with its source:
+
+```mermaid
+flowchart LR
+    subgraph F1["1 · SEND AS LINK"]
+        direction LR
+        A1["QUOTE<br/>tickers+exchanges<br/>→ net IDR per venue"] --> A2["FUND<br/>1 tx: USDC + fee SOL + memo<br/>wallet signs"]
+        A2 --> A3["SHARE<br/>WhatsApp/Telegram link"]
+        A3 --> A4["CLAIM<br/>no wallet, no SOL<br/>paste deposit address"]
+        A4 --> A5["RECEIPT<br/>memo vs market<br/>at send / claim"]
+    end
+    subgraph F2["2 · PAY A REQUEST"]
+        direction LR
+        R1["REQUEST<br/>Rp 500.000 needed<br/>address pasted once"] --> R2["PAY LINK / BLINK<br/>live value in description"]
+        R2 --> R3["ONE TX<br/>straight to deposit address"]
+        R3 --> R4["WATCH<br/>page polls address<br/>'money arrived'"]
+    end
+    subgraph F3["3 · PAY WITH ANY TOKEN"]
+        direction LR
+        T1["CHECK<br/>CoinGecko onchain info<br/>honeypot? holders?"] --> T2["MARKUP<br/>Jupiter vs CoinGecko price"]
+        T2 --> T3["SIMULATE<br/>ExactOut, pre-sign"]
+        T3 --> T4["SIGN + FUND<br/>swap → link funded"]
+    end
+```
 
 | Layer | Where | Responsibility |
 |---|---|---|
