@@ -40,6 +40,94 @@ network fee.
 | **Design and demo** | One look across the site, drawn in code ([Design](#design)). Works with reduced motion, the keyboard and JavaScript off. |
 | **Could someone new to crypto use it without help?** | The person receiving needs no wallet, no SOL and no app. They see their own currency first, the claim page speaks Indonesian on an Indonesian phone, and every step says what to do next. |
 
+## The case for Landed, with evidence
+
+Every claim below links to a public source or to the exact file in this repo, so a reviewer (human or AI) can check it
+in one click.
+
+### 1. A real problem, measured
+
+| Fact | Source |
+|---|---|
+| Sending a remittance costs **6.36% of the amount on average** worldwide. | [World Bank, Remittance Prices Worldwide](https://remittanceprices.worldbank.org/homepage), Q3 2025 |
+| The G20 and the UN Sustainable Development Goal 10.c target is **3%**. The world is still at double that. | [RPW Quarterly, Issue 54](https://remittanceprices.worldbank.org/sites/default/files/2026-04/RPW%5Fmain%5Freport%5Fand%5Fannex%5FQ325.pdf) |
+| Much of the cost is hidden in the **exchange-rate margin**: "the total cost might not always be clear to customers". Example from the same dataset: a $15 fee plus a 3.18% rate margin turns into a 10.68% total cost. | [RPW methodology](https://remittanceprices.worldbank.org/methodology), [US to India corridor](https://remittanceprices.worldbank.org/corridor/United%20States/India) |
+| Remittances to low- and middle-income countries: **$685 billion in 2024**, larger than foreign direct investment and aid combined. | [World Bank blog, Dec 2024](https://blogs.worldbank.org/en/peoplemove/in-2024--remittance-flows-to-low--and-middle-income-countries-ar) |
+| Indonesia alone received **$17.6 billion in 2025**, a record. | [World Bank data, BX.TRF.PWKR.CD.DT](https://data.worldbank.org/indicator/BX.TRF.PWKR.CD.DT?locations=ID) |
+
+**What this means for one family.** At the 6.36% global average, a worker sending $200 a month loses about **$12.70 a
+month, roughly $150 a year**. At Indonesia's 2025 volume, the same average would be about **$1.1 billion a year** taken
+from families (an illustration from the two figures above, not a measured Indonesian cost).
+
+The worse part is that they don't know the number. The sender sees a fee. The real loss sits in a rate nobody shows them.
+
+### 2. The market gap
+
+| | Banks and money transfer apps | Crypto wallets and exchanges | **Landed** |
+|---|---|---|---|
+| Shows what arrives, in local currency, **before** sending | Partly; the rate margin is hidden | No | **Yes, from live order books** |
+| Compares every local cash-out venue for you | No | No | **Yes, ranked by what you get, with trust score** |
+| Receiver needs no app, no wallet, no gas token | Needs an account or an agent | Needs a wallet and gas | **Yes, a link** |
+| Total cost on $200 | 6.36% on average (about $12.70) | Gas, plus the user does the research | **Spread + one exchange fee** (below) |
+
+**Measured on the live app** (Indodax, 25 USDC, screenshot `docs/screenshots/home.png`):
+- bank withdrawal fee Rp 10.000 (about $0.54);
+- spread 0.015%;
+- Solana network fee: 5,000 lamports per transaction (funding and claiming).
+
+On a $200 transfer that's **about 0.3% instead of 6.36%**, and the receiver saw the exact figure before the sender paid.
+The exchange's withdrawal fee and its rate are the parts Landed cannot remove, so it shows them instead.
+
+### 3. CoinGecko is the core, not a widget: proof in code
+
+Remove CoinGecko and Landed has no product: the "what lands" number cannot be computed.
+
+| Feature | CoinGecko endpoint | Code |
+|---|---|---|
+| All endpoints, one typed client | 9 endpoints | [`lib/coingecko/api.ts`](lib/coingecko/api.ts) |
+| Landed amount per exchange: price, spread, 2% depth | `/coins/{id}/tickers?depth=true` | [`lib/coingecko/api.ts`](lib/coingecko/api.ts), [`lib/domain/quote.ts`](lib/domain/quote.ts) |
+| The quote endpoint that combines tickers, `/exchanges`, `/simple/price`, `/exchange_rates` and the on-chain price | 5 endpoints in one request | [`app/api/quote/route.ts`](app/api/quote/route.ts) |
+| "Good day to send?" 90-day percentile | `/coins/{id}/market_chart` | [`lib/domain/percentile.ts`](lib/domain/percentile.ts), [`app/api/history`](app/api/history) |
+| Rate at claim time on the receipt | `/coins/{id}/market_chart/range` | [`app/api/rate-at/route.ts`](app/api/rate-at/route.ts) |
+| USDC peg warning on Solana | `/onchain/simple/networks/solana/token_price/{mint}` | [`lib/domain/peg.ts`](lib/domain/peg.ts) |
+| Pay with any token: on-chain price and swap markup | `/onchain/networks/solana/tokens/{mint}`, `/simple/price` | [`lib/domain/swap.ts`](lib/domain/swap.ts), [`app/api/swap-quote`](app/api/swap-quote) |
+| Token safety: honeypot, mint/freeze authority, holders | `/onchain/networks/solana/tokens/{mint}/info` | [`app/api/token-safety`](app/api/token-safety) |
+| Rate alerts | `/coins/{id}/market_chart` | [`lib/domain/alerts.ts`](lib/domain/alerts.ts) |
+| Live value inside a Solana Blink | tickers + `/simple/price` | [`app/api/actions/pay/route.ts`](app/api/actions/pay/route.ts) |
+
+**Production-grade integration** ([`lib/coingecko/client.ts`](lib/coingecko/client.ts)):
+- server-side only, so the key never reaches the browser;
+- TTL cache per endpoint;
+- duplicate in-flight requests merged;
+- 429 and 5xx retried, honouring `retry-after`;
+- stale data served, labelled with its age, if CoinGecko is down;
+- a provenance record on every response, shown to users as "Where these numbers come from".
+
+### 4. Solana integration: proof in code
+
+| What | Code |
+|---|---|
+| Claim link: fund, claim and cancel transactions, SPL Memo with the quote | [`lib/solana/claimLink.ts`](lib/solana/claimLink.ts), [`lib/domain/memo.ts`](lib/domain/memo.ts) |
+| Pay a request (creates the recipient's USDC account if needed) | [`lib/solana/pay.ts`](lib/solana/pay.ts) |
+| Solana Action / Blink | [`app/api/actions/pay/route.ts`](app/api/actions/pay/route.ts), [`app/actions.json/route.ts`](app/actions.json/route.ts) |
+| Jupiter swap, simulated before signing | [`lib/jupiter.ts`](lib/jupiter.ts), [`app/api/swap-tx`](app/api/swap-tx) |
+| Link key kept in the URL fragment, never sent to a server | [`lib/solana/secret.ts`](lib/solana/secret.ts) |
+
+### 5. Execution: proof it works
+
+- **40 unit and on-chain tests** (`pnpm test`) and **6 end-to-end flows** through the real UI against a local Solana
+  validator (`pnpm test:e2e`, [`test/e2e/links.spec.ts`](test/e2e/links.spec.ts)). They cover fund, claim into a fresh
+  wallet, cancel, pay a request, pay through the Blink exactly as a Blink client does, and the Indonesian claim page.
+- Live at https://landed.adoranto737.workers.dev (Solana devnet; exchange rates are live mainnet CoinGecko data).
+- Built from scratch inside the hackathon window: the first commit is dated 9 Dec 2026 (`git log --reverse`).
+- Typecheck and lint are clean.
+
+### 6. Design and demo
+
+- One drawn look across the site. Works with reduced motion, the keyboard and JavaScript off.
+- The demo film tells a real story (a worker in Singapore, his sister in Jakarta) around **real footage of the live site**,
+  not mockups ([The demo film](#the-demo-film)).
+
 ## The problem
 
 A worker abroad sends about $200 home each month. Banks and transfer agents build their margin into the exchange rate, so
