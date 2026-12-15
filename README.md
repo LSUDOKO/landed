@@ -43,6 +43,61 @@ comes from live CoinGecko market data for every exchange in their country. The p
 phone. They need no wallet and no SOL. They paste their exchange's USDC deposit address and claim. The link pays its own
 network fee.
 
+## Built for the Consumer Apps track
+
+Landed is entered in **[Long Tail: Consumer Apps with CoinGecko Data](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data)**.
+This section maps the track's own brief, line by line, to what Landed does.
+
+### What the track asks for
+
+> "Build something people would actually use in their everyday lives. Wallet companions, payment flows, mobile apps,
+> browser extensions, Blinks and widgets that use CoinGecko data to help people **decide, pay, save or understand**.
+> Keep the interface simple: the hard data work can live in your code, but users should get a clear answer without
+> jargon or ten-tab dashboards." — track page
+
+| The brief says | How Landed answers it |
+|---|---|
+| **Everyday use** | Sending money home is a monthly habit for migrant workers. Landed is built around that one repeated job: a worker in Singapore paying their family in Jakarta. |
+| **Payment flows** | Fund a claim link in one transaction; the family claims to their exchange. The reverse also works: the family sends a request and the worker pays it in one transaction. |
+| **Blinks and widgets** | Every payment request is a Solana Action (Blink). Its description carries the live CoinGecko value, for example "about Rp 500.143 at Indodax". |
+| **Mobile** | The claim page is made for a phone. It switches to Indonesian on an Indonesian phone and needs no app install. |
+| Help people **decide** | Every local exchange is ranked by what actually arrives, with its CoinGecko trust score. "Is today a good day to send?" places today's rate in the last 90 days. |
+| Help people **pay** | Claim links, payment requests, Blinks, and paying with any Solana token through Jupiter. |
+| Help people **save** | The hidden exchange-rate margin is shown instead of buried. Rate alerts tell the sender when the rate reaches their target. |
+| Help people **understand** | Every figure has a "Where these numbers come from" panel that names the CoinGecko endpoint and when it was fetched. |
+| **Simple, no jargon, no dashboards** | One question, one answer: "how much will my family get?" The answer appears in their own currency, as one number. The receiver never sees words like "wallet", "gas" or "seed phrase". |
+
+### The track's lens: could someone new to crypto use it without help?
+
+The receiver is the person least likely to know crypto, so Landed asks nothing crypto-specific of them:
+
+- no wallet, no seed phrase, no SOL, no app: the link pays its own network fee;
+- their own currency first (rupiah), updated live every 15 seconds;
+- their own language: the claim page speaks Indonesian;
+- step-by-step instructions to copy their exchange's deposit address;
+- the sender can cancel an unclaimed link and get the money back, so a mistake is recoverable.
+
+This is tested, not just designed: the end-to-end suite claims a link into a fresh wallet that has never held SOL, and
+checks the Indonesian claim page ([`test/e2e/links.spec.ts`](test/e2e/links.spec.ts)).
+
+### Eligibility rules, checked
+
+| Track rule | Landed |
+|---|---|
+| Built during the hackathon (from 1 Dec) | First commit 9 Dec 2026 (`git log --reverse`). Not an existing project. |
+| One project, one track | Entered in Consumer Apps only. |
+| CoinGecko data is a core part of the product | 9 CoinGecko endpoints drive every number. Without them there is no quote, so no product. See [How CoinGecko API is used](#how-coingecko-api-is-used). |
+| Uses Solana | Users connect a Solana wallet, sign transactions and pay USDC; a Solana Action; Jupiter swaps. See [How Solana is used](#how-solana-is-used). |
+| Never commit API keys | Keys live in Cloudflare secrets; only [`.env.example`](.env.example) is in the repo. CoinGecko is called server-side only. |
+| Judge can run it from the README | [Run it locally](#run-it-locally), or open the [live site](https://landed.adoranto737.workers.dev). |
+| Demo, 3-minute story | [2 min 20 s film](https://youtu.be/MS-OST59t7E) following one family, cut with real footage of the live site. |
+
+### Which track ideas it builds on
+
+The track lists ideas as prompts. Landed takes two of them, **Pay with any token** (quote the live rate, check the
+swap, settle in USDC) and the **pre-swap token check** (CoinGecko token security data), and puts them inside one
+everyday job, sending money home, instead of shipping either as a standalone tool.
+
 ## For judges: where each criterion shows up
 
 | What the track asks | Where to look |
@@ -85,7 +140,7 @@ code (`file:line`) and a `curl`/test command with the expected field. The full c
 | **Track lens:** could someone new to crypto use it without help? | Recipient path has zero crypto prerequisites: Indonesian-language claim page (auto by phone locale), step-by-step deposit-address instructions, live rupiah value every 15 s. | `pnpm test:e2e` flow "claim page speaks Indonesian" |
 
 **Submission-requirements checklist** (from the track's eligibility form): public GitHub repo ✓ (this repo) · demo
-video ≤3 min ✓ (2 m 20 s, link at submission) · name + one-line pitch ✓ (top of this file) · *"What role does
+video ≤3 min ✓ (2 m 20 s, [YouTube](https://youtu.be/MS-OST59t7E)) · name + one-line pitch ✓ (top of this file) · *"What role does
 CoinGecko API play?"* ✓ ([CoinGecko deep integration](#how-coingecko-api-is-used)) · *"How does your project
 use Solana?"* ✓ ([Solana proof](#solana-proof-in-code)) · README setup + `.env.example` ✓ · "How CoinGecko API is
 used" + "How Solana is used" sections ✓ · 2–4 screenshots ✓ (`docs/screenshots/`, embedded below) · CoinGecko
