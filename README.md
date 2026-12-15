@@ -9,7 +9,7 @@ hackathon (1–15 Dec 2026).
 
 **Live (devnet, test money only):** https://landed.adoranto737.workers.dev · **Judging? Start with [JUDGES.md](JUDGES.md)**, a five-minute walkthrough.
 
-**Demo video (2 min 20 s):** _link added at submission_. It tells one story, Arif in Singapore sending money to his
+**Demo video (2 min 20 s):** https://youtu.be/MS-OST59t7E. It tells one story, Arif in Singapore sending money to his
 sister Dewi in Jakarta, and in between shows the real app on the live site: the CoinGecko quote, the exchange comparison,
 "they get exactly", the Indonesian claim page, requests and Blinks, paying with any token, rate alerts and where every
 number comes from. How it was made: [film/](#the-demo-film).

@@ -1,5 +1,7 @@
 # Landed in five minutes: a guide for judges
 
+Demo video: https://youtu.be/MS-OST59t7E
+
 Live site: https://landed.adoranto737.workers.dev (Solana **test network**: no real money moves. Exchange rates are
 live mainnet market data from CoinGecko.)
 
